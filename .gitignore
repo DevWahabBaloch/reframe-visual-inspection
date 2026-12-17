@@ -1,0 +1,19 @@
+.dart_tool/
+build/
+.gradle/
+.cxx/
+Pods/
+*.iml
+local.properties
+.flutter-plugins-dependencies
+.DS_Store
+*.log
+# Secrets and signing material
+.env*
+*.jks
+*.keystore
+key.properties
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist

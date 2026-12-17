@@ -1,0 +1,28 @@
+PODS:
+  - Flutter (1.0.0)
+  - integration_test (0.0.1):
+    - Flutter
+  - reframe_camera_ios (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - integration_test (from `.symlinks/plugins/integration_test/ios`)
+  - reframe_camera_ios (from `.symlinks/plugins/reframe_camera_ios/ios`)
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  integration_test:
+    :path: ".symlinks/plugins/integration_test/ios"
+  reframe_camera_ios:
+    :path: ".symlinks/plugins/reframe_camera_ios/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
+  reframe_camera_ios: 8b584b603f4d89a1b236b7659604130799a558e9
+
+PODFILE CHECKSUM: e710ef505c05d7f20c5d5b96ddfb6c4e96bb24fd
+
+COCOAPODS: 1.16.2

@@ -200,7 +200,7 @@ packages:
     source: path
     version: "0.0.1"
   reframe_camera_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       path: "../../reframe_camera_platform_interface"
       relative: true

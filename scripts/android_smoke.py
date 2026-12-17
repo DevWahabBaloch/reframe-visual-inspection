@@ -6,6 +6,8 @@ Taps fixed screen positions and counts the JPEGs the app writes. uiautomator
 cannot dump a screen with a live preview, so the positions match the example's
 layout on a 1080x2400 portrait screen with gesture navigation.
 """
+raise SystemExit("Out of date: the example screen was redesigned; update the tap positions first.")
+
 import os
 import re
 import subprocess

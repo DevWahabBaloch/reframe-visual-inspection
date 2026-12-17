@@ -30,6 +30,8 @@ dependencies:
   cupertino_icons: ^1.0.8
 
 dev_dependencies:
+  reframe_camera_platform_interface:
+    path: ../../reframe_camera_platform_interface
   integration_test:
     sdk: flutter
   flutter_test:

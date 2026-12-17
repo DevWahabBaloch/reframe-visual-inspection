@@ -236,6 +236,19 @@ enum class FlashMode(val raw: Int) {
   }
 }
 
+enum class AlignmentStatus(val raw: Int) {
+  OK(0),
+  NO_REFERENCE(1),
+  TOO_FEW_FEATURES(2),
+  NOT_RECOGNISED(3);
+
+  companion object {
+    fun ofRaw(raw: Int): AlignmentStatus? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class CameraDescription (
   val id: String,
@@ -561,6 +574,83 @@ data class CaptureResult (
 }
 
 /**
+ * How the reference's content appears in the current frame.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AlignmentReading (
+  val status: AlignmentStatus,
+  /** 0..100; meaningful only when [status] is ok. */
+  val score: Double,
+  /** Positive when content sits right of / below its reference position. */
+  val offsetX: Double,
+  val offsetY: Double,
+  /** Above 1 the content looks larger than in the reference. */
+  val scale: Double,
+  /** Positive when content is rotated clockwise. */
+  val rotationDegrees: Double,
+  val matches: Long,
+  val inliers: Long,
+  val processingMicros: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AlignmentReading {
+      val status = pigeonVar_list[0] as AlignmentStatus
+      val score = pigeonVar_list[1] as Double
+      val offsetX = pigeonVar_list[2] as Double
+      val offsetY = pigeonVar_list[3] as Double
+      val scale = pigeonVar_list[4] as Double
+      val rotationDegrees = pigeonVar_list[5] as Double
+      val matches = pigeonVar_list[6] as Long
+      val inliers = pigeonVar_list[7] as Long
+      val processingMicros = pigeonVar_list[8] as Long
+      return AlignmentReading(status, score, offsetX, offsetY, scale, rotationDegrees, matches, inliers, processingMicros)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      status,
+      score,
+      offsetX,
+      offsetY,
+      scale,
+      rotationDegrees,
+      matches,
+      inliers,
+      processingMicros,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AlignmentReading
+    return MessagesPigeonUtils.deepEquals(this.status, other.status) && MessagesPigeonUtils.deepEquals(this.score, other.score) && MessagesPigeonUtils.deepEquals(this.offsetX, other.offsetX) && MessagesPigeonUtils.deepEquals(this.offsetY, other.offsetY) && MessagesPigeonUtils.deepEquals(this.scale, other.scale) && MessagesPigeonUtils.deepEquals(this.rotationDegrees, other.rotationDegrees) && MessagesPigeonUtils.deepEquals(this.matches, other.matches) && MessagesPigeonUtils.deepEquals(this.inliers, other.inliers) && MessagesPigeonUtils.deepEquals(this.processingMicros, other.processingMicros)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.status)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.score)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.offsetX)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.offsetY)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.scale)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.rotationDegrees)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.matches)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inliers)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.processingMicros)
+    return result
+  }
+  override fun toString(): String {
+    return "AlignmentReading(status=$status, score=$score, offsetX=$offsetX, offsetY=$offsetY, scale=$scale, rotationDegrees=$rotationDegrees, matches=$matches, inliers=$inliers, processingMicros=$processingMicros)"
+  }
+}
+
+/**
  * Lightweight per-frame measurements. Raw frames never cross into Dart.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -579,7 +669,9 @@ data class FrameAnalysis (
   val angularVelocity: Double? = null,
   val processingMicros: Long,
   /** Frames received since the last result that were not analysed (rate limit). */
-  val skippedFrames: Long
+  val skippedFrames: Long,
+  /** Set only on frames that were compared with the reference. */
+  val alignment: AlignmentReading? = null
 )
  {
   companion object {
@@ -594,7 +686,8 @@ data class FrameAnalysis (
       val angularVelocity = pigeonVar_list[7] as Double?
       val processingMicros = pigeonVar_list[8] as Long
       val skippedFrames = pigeonVar_list[9] as Long
-      return FrameAnalysis(timestampNs, sharpness, meanLuma, shadowClipped, highlightClipped, contrast, frameDifference, angularVelocity, processingMicros, skippedFrames)
+      val alignment = pigeonVar_list[10] as AlignmentReading?
+      return FrameAnalysis(timestampNs, sharpness, meanLuma, shadowClipped, highlightClipped, contrast, frameDifference, angularVelocity, processingMicros, skippedFrames, alignment)
     }
   }
   fun toList(): List<Any?> {
@@ -609,6 +702,7 @@ data class FrameAnalysis (
       angularVelocity,
       processingMicros,
       skippedFrames,
+      alignment,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -619,7 +713,7 @@ data class FrameAnalysis (
       return true
     }
     val other = other as FrameAnalysis
-    return MessagesPigeonUtils.deepEquals(this.timestampNs, other.timestampNs) && MessagesPigeonUtils.deepEquals(this.sharpness, other.sharpness) && MessagesPigeonUtils.deepEquals(this.meanLuma, other.meanLuma) && MessagesPigeonUtils.deepEquals(this.shadowClipped, other.shadowClipped) && MessagesPigeonUtils.deepEquals(this.highlightClipped, other.highlightClipped) && MessagesPigeonUtils.deepEquals(this.contrast, other.contrast) && MessagesPigeonUtils.deepEquals(this.frameDifference, other.frameDifference) && MessagesPigeonUtils.deepEquals(this.angularVelocity, other.angularVelocity) && MessagesPigeonUtils.deepEquals(this.processingMicros, other.processingMicros) && MessagesPigeonUtils.deepEquals(this.skippedFrames, other.skippedFrames)
+    return MessagesPigeonUtils.deepEquals(this.timestampNs, other.timestampNs) && MessagesPigeonUtils.deepEquals(this.sharpness, other.sharpness) && MessagesPigeonUtils.deepEquals(this.meanLuma, other.meanLuma) && MessagesPigeonUtils.deepEquals(this.shadowClipped, other.shadowClipped) && MessagesPigeonUtils.deepEquals(this.highlightClipped, other.highlightClipped) && MessagesPigeonUtils.deepEquals(this.contrast, other.contrast) && MessagesPigeonUtils.deepEquals(this.frameDifference, other.frameDifference) && MessagesPigeonUtils.deepEquals(this.angularVelocity, other.angularVelocity) && MessagesPigeonUtils.deepEquals(this.processingMicros, other.processingMicros) && MessagesPigeonUtils.deepEquals(this.skippedFrames, other.skippedFrames) && MessagesPigeonUtils.deepEquals(this.alignment, other.alignment)
   }
 
   override fun hashCode(): Int {
@@ -634,10 +728,11 @@ data class FrameAnalysis (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.angularVelocity)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.processingMicros)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.skippedFrames)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.alignment)
     return result
   }
   override fun toString(): String {
-    return "FrameAnalysis(timestampNs=$timestampNs, sharpness=$sharpness, meanLuma=$meanLuma, shadowClipped=$shadowClipped, highlightClipped=$highlightClipped, contrast=$contrast, frameDifference=$frameDifference, angularVelocity=$angularVelocity, processingMicros=$processingMicros, skippedFrames=$skippedFrames)"
+    return "FrameAnalysis(timestampNs=$timestampNs, sharpness=$sharpness, meanLuma=$meanLuma, shadowClipped=$shadowClipped, highlightClipped=$highlightClipped, contrast=$contrast, frameDifference=$frameDifference, angularVelocity=$angularVelocity, processingMicros=$processingMicros, skippedFrames=$skippedFrames, alignment=$alignment)"
   }
 }
 private open class MessagesPigeonCodec : StandardMessageCodec() {
@@ -659,31 +754,41 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         }
       }
       132.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          CameraDescription.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          AlignmentStatus.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraConfiguration.fromList(it)
+          CameraDescription.fromList(it)
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraSession.fromList(it)
+          CameraConfiguration.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraCapabilities.fromList(it)
+          CameraSession.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CaptureResult.fromList(it)
+          CameraCapabilities.fromList(it)
         }
       }
       137.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          CaptureResult.fromList(it)
+        }
+      }
+      138.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          AlignmentReading.fromList(it)
+        }
+      }
+      139.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           FrameAnalysis.fromList(it)
         }
@@ -705,28 +810,36 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is CameraDescription -> {
+      is AlignmentStatus -> {
         stream.write(132)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is CameraConfiguration -> {
+      is CameraDescription -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is CameraSession -> {
+      is CameraConfiguration -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is CameraCapabilities -> {
+      is CameraSession -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is CaptureResult -> {
+      is CameraCapabilities -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is FrameAnalysis -> {
+      is CaptureResult -> {
         stream.write(137)
+        writeValue(stream, value.toList())
+      }
+      is AlignmentReading -> {
+        stream.write(138)
+        writeValue(stream, value.toList())
+      }
+      is FrameAnalysis -> {
+        stream.write(139)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -754,6 +867,12 @@ interface CameraHostApi {
   fun setManualExposure(iso: Long?, durationNs: Long?, callback: (Result<Unit>) -> Unit)
   /** Lens position from 0 (infinity) to 1 (closest). Null restores auto focus. */
   fun setFocusDistance(position: Double?, callback: (Result<Unit>) -> Unit)
+  /**
+   * Loads an upright copy of the photo at [path] as the alignment reference and
+   * returns its feature count. Fails with `reference_unusable`.
+   */
+  fun setReference(path: String, callback: (Result<Long>) -> Unit)
+  fun clearReference()
   fun dispose(callback: (Result<Unit>) -> Unit)
 
   companion object {
@@ -1018,6 +1137,42 @@ interface CameraHostApi {
                 reply.reply(MessagesPigeonUtils.wrapResult(null))
               }
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.setReference$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pathArg = args[0] as String
+            api.setReference(pathArg) { result: Result<Long> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.clearReference$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.clearReference()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

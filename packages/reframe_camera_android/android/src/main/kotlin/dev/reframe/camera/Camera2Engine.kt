@@ -191,6 +191,7 @@ internal class Camera2Engine(
                         val plane = it.planes[0]
                         analyzer.process(
                             plane.buffer, it.width, it.height, plane.rowStride, it.timestamp,
+                            uprightRotation(),
                         )
                     }
                 }, analysisHandler)
@@ -219,13 +220,19 @@ internal class Camera2Engine(
         }
     }
 
+    /** Clockwise rotation that turns a sensor frame upright on this display. */
+    private fun uprightRotation(): Int {
+        val front = info.lensDirection == LensDirection.FRONT
+        return (info.sensorOrientation +
+            (if (front) displayDegrees else -displayDegrees) + 360) % 360
+    }
+
     private fun succeedOpen() {
         val callback = openCallback ?: return
         openCallback = null
         val handled = producer.handlesCropAndRotation()
         val front = info.lensDirection == LensDirection.FRONT
-        val rotation = (info.sensorOrientation +
-            (if (front) displayDegrees else -displayDegrees) + 360) % 360
+        val rotation = uprightRotation()
         val result = CameraSession(
             textureId = producer.id(),
             previewWidth = previewSize.width.toLong(),

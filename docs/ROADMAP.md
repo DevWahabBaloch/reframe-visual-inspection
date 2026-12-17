@@ -6,7 +6,7 @@
 | 1 | Native camera foundation | Implemented; device verification pending |
 | 2 | Camera2, capabilities, manual controls | Implemented; mostly untested |
 | 3 | Quality analysis, auto capture | Implemented; uncalibrated |
-| 4 | Reference alignment | Next |
+| 4 | Reference alignment | Implemented, not yet tried on a device |
 | 5 | Change detection | Not started |
 | 6 | Inspection app | Not started |
 | 7 | Evidence and security | Not started |

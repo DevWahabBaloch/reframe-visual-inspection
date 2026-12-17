@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reframe_camera/reframe_camera.dart';
 import 'package:reframe_camera_platform_interface/reframe_camera_platform_interface.dart';
 
+import 'frames.dart';
+
 /// Test double for the native host; it records calls and nothing more.
 class FakeHost extends CameraHostApi {
   final calls = <String>[];
@@ -53,6 +55,15 @@ class FakeHost extends CameraHostApi {
   }
 
   @override
+  Future<int> setReference(String path) async {
+    calls.add('setReference $path');
+    return 100;
+  }
+
+  @override
+  Future<void> clearReference() async => calls.add('clearReference');
+
+  @override
   Future<void> dispose() async => calls.add('dispose');
 }
 
@@ -97,6 +108,57 @@ void main() {
     await disposed;
     expect(host.calls, ['initialize', 'dispose']);
     expect(camera.isInitialized, isFalse);
+  });
+
+  test('auto capture waits for alignment with the reference', () async {
+    final host = FakeHost();
+    final camera = ReframeCameraController(hostApi: host);
+    await camera.initialize();
+    await camera.setReference('/ref.jpg');
+    camera.setAutoCapture(true);
+
+    var ms = 0;
+    void feed(double offset, int frames) {
+      for (var i = 0; i < frames; i++, ms += 100) {
+        camera.onFrameAnalysis(
+          frame(ms: ms)..alignment = reading(offsetX: offset),
+        );
+      }
+    }
+
+    feed(0.2, 15);
+    expect(camera.guidance, Guidance.moveRight);
+    expect(host.calls, isNot(contains('takePicture')));
+    feed(0, 15);
+    expect(camera.guidance, Guidance.aligned);
+    expect(host.calls, contains('takePicture'));
+
+    host.capture.complete(result);
+    await camera.clearReference();
+    expect(camera.guidance, isNull);
+    await camera.dispose();
+  });
+
+  test('a stale aligned reading does not allow capture', () async {
+    final host = FakeHost();
+    final camera = ReframeCameraController(hostApi: host);
+    await camera.initialize();
+    await camera.setReference('/ref.jpg');
+    camera.onFrameAnalysis(frame()..alignment = reading());
+    camera.setAutoCapture(true);
+    for (var ms = 2000; ms < 4000; ms += 100) {
+      camera.onFrameAnalysis(frame(ms: ms));
+    }
+    expect(host.calls, isNot(contains('takePicture')));
+    await camera.dispose();
+  });
+
+  test('alignment is refused for the front camera', () async {
+    final camera = ReframeCameraController(
+      lensDirection: LensDirection.front,
+      hostApi: FakeHost(),
+    );
+    await expectLater(camera.setReference('/x.jpg'), throwsUnsupportedError);
   });
 
   test('manual exposure needs both values', () {

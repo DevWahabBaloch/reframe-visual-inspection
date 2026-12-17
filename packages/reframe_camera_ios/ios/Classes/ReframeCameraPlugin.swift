@@ -6,6 +6,8 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
   private let registry: FlutterTextureRegistry
   private let flutter: CameraFlutterApi
   private var engine: CameraEngine?
+  private let aligner = Aligner()
+  private let loader = DispatchQueue(label: "dev.reframe.camera.reference")
 
   private init(registrar: FlutterPluginRegistrar) {
     registry = registrar.textures()
@@ -27,6 +29,7 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
   private func release() {
     engine?.close()
     engine = nil
+    aligner.clear()
   }
 
   private func requireEngine() throws -> CameraEngine {
@@ -64,7 +67,7 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
     }
     release()
     let engine = CameraEngine(
-      registry: registry, analyze: configuration.enableAnalysis,
+      registry: registry, analyze: configuration.enableAnalysis, aligner: aligner,
       onAnalysis: { [weak self] in self?.flutter.onFrameAnalysis(analysis: $0) { _ in } },
       onError: { [weak self] in self?.flutter.onCameraError(code: $0, message: $1) { _ in } })
     self.engine = engine
@@ -192,6 +195,23 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
       // AVFoundation: 0 is closest, 1 is farthest. Our contract is the reverse.
       device.setFocusModeLocked(lensPosition: 1 - Float(min(max(position, 0), 1)))
     }
+  }
+
+  func setReference(path: String, completion: @escaping (Result<Int64, Error>) -> Void) {
+    do { _ = try requireEngine() } catch { return completion(.failure(error)) }
+    loader.async {
+      let count = self.aligner.setReference(path: path)
+      DispatchQueue.main.async {
+        completion(
+          count > 0
+            ? .success(Int64(count))
+            : .failure(cameraError("reference_unusable", "Not enough detail to align to")))
+      }
+    }
+  }
+
+  func clearReference() throws {
+    aligner.clear()
   }
 
   func dispose(completion: @escaping (Result<Void, Error>) -> Void) {

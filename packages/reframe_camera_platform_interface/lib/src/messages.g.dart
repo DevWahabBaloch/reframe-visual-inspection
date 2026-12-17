@@ -128,6 +128,13 @@ enum FlashMode {
   on,
 }
 
+enum AlignmentStatus {
+  ok,
+  noReference,
+  tooFewFeatures,
+  notRecognised,
+}
+
 class CameraDescription {
   CameraDescription({
     required this.id,
@@ -522,6 +529,96 @@ class CaptureResult {
   }
 }
 
+/// How the reference's content appears in the current frame.
+class AlignmentReading {
+  AlignmentReading({
+    required this.status,
+    required this.score,
+    required this.offsetX,
+    required this.offsetY,
+    required this.scale,
+    required this.rotationDegrees,
+    required this.matches,
+    required this.inliers,
+    required this.processingMicros,
+  });
+
+  AlignmentStatus status;
+
+  /// 0..100; meaningful only when [status] is ok.
+  double score;
+
+  /// Positive when content sits right of / below its reference position.
+  double offsetX;
+
+  double offsetY;
+
+  /// Above 1 the content looks larger than in the reference.
+  double scale;
+
+  /// Positive when content is rotated clockwise.
+  double rotationDegrees;
+
+  int matches;
+
+  int inliers;
+
+  int processingMicros;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      status,
+      score,
+      offsetX,
+      offsetY,
+      scale,
+      rotationDegrees,
+      matches,
+      inliers,
+      processingMicros,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AlignmentReading decode(Object result) {
+    result as List<Object?>;
+    return AlignmentReading(
+      status: result[0]! as AlignmentStatus,
+      score: result[1]! as double,
+      offsetX: result[2]! as double,
+      offsetY: result[3]! as double,
+      scale: result[4]! as double,
+      rotationDegrees: result[5]! as double,
+      matches: result[6]! as int,
+      inliers: result[7]! as int,
+      processingMicros: result[8]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AlignmentReading || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(status, other.status) && _deepEquals(score, other.score) && _deepEquals(offsetX, other.offsetX) && _deepEquals(offsetY, other.offsetY) && _deepEquals(scale, other.scale) && _deepEquals(rotationDegrees, other.rotationDegrees) && _deepEquals(matches, other.matches) && _deepEquals(inliers, other.inliers) && _deepEquals(processingMicros, other.processingMicros);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AlignmentReading(status: $status, score: $score, offsetX: $offsetX, offsetY: $offsetY, scale: $scale, rotationDegrees: $rotationDegrees, matches: $matches, inliers: $inliers, processingMicros: $processingMicros)';
+  }
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -535,6 +632,7 @@ class FrameAnalysis {
     this.angularVelocity,
     required this.processingMicros,
     required this.skippedFrames,
+    this.alignment,
   });
 
   int timestampNs;
@@ -561,6 +659,9 @@ class FrameAnalysis {
   /// Frames received since the last result that were not analysed (rate limit).
   int skippedFrames;
 
+  /// Set only on frames that were compared with the reference.
+  AlignmentReading? alignment;
+
   List<Object?> _toList() {
     return <Object?>[
       timestampNs,
@@ -573,6 +674,7 @@ class FrameAnalysis {
       angularVelocity,
       processingMicros,
       skippedFrames,
+      alignment,
     ];
   }
 
@@ -592,6 +694,7 @@ class FrameAnalysis {
       angularVelocity: result[7] as double?,
       processingMicros: result[8]! as int,
       skippedFrames: result[9]! as int,
+      alignment: result[10] as AlignmentReading?,
     );
   }
 
@@ -604,7 +707,7 @@ class FrameAnalysis {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(timestampNs, other.timestampNs) && _deepEquals(sharpness, other.sharpness) && _deepEquals(meanLuma, other.meanLuma) && _deepEquals(shadowClipped, other.shadowClipped) && _deepEquals(highlightClipped, other.highlightClipped) && _deepEquals(contrast, other.contrast) && _deepEquals(frameDifference, other.frameDifference) && _deepEquals(angularVelocity, other.angularVelocity) && _deepEquals(processingMicros, other.processingMicros) && _deepEquals(skippedFrames, other.skippedFrames);
+    return _deepEquals(timestampNs, other.timestampNs) && _deepEquals(sharpness, other.sharpness) && _deepEquals(meanLuma, other.meanLuma) && _deepEquals(shadowClipped, other.shadowClipped) && _deepEquals(highlightClipped, other.highlightClipped) && _deepEquals(contrast, other.contrast) && _deepEquals(frameDifference, other.frameDifference) && _deepEquals(angularVelocity, other.angularVelocity) && _deepEquals(processingMicros, other.processingMicros) && _deepEquals(skippedFrames, other.skippedFrames) && _deepEquals(alignment, other.alignment);
   }
 
   @override
@@ -613,7 +716,7 @@ class FrameAnalysis {
 
   @override
   String toString() {
-    return 'FrameAnalysis(timestampNs: $timestampNs, sharpness: $sharpness, meanLuma: $meanLuma, shadowClipped: $shadowClipped, highlightClipped: $highlightClipped, contrast: $contrast, frameDifference: $frameDifference, angularVelocity: $angularVelocity, processingMicros: $processingMicros, skippedFrames: $skippedFrames)';
+    return 'FrameAnalysis(timestampNs: $timestampNs, sharpness: $sharpness, meanLuma: $meanLuma, shadowClipped: $shadowClipped, highlightClipped: $highlightClipped, contrast: $contrast, frameDifference: $frameDifference, angularVelocity: $angularVelocity, processingMicros: $processingMicros, skippedFrames: $skippedFrames, alignment: $alignment)';
   }
 }
 
@@ -634,23 +737,29 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is FlashMode) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is CameraDescription) {
+    }    else if (value is AlignmentStatus) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    }    else if (value is CameraConfiguration) {
+      writeValue(buffer, value.index);
+    }    else if (value is CameraDescription) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is CameraSession) {
+    }    else if (value is CameraConfiguration) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is CameraCapabilities) {
+    }    else if (value is CameraSession) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is CaptureResult) {
+    }    else if (value is CameraCapabilities) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is FrameAnalysis) {
+    }    else if (value is CaptureResult) {
       buffer.putUint8(137);
+      writeValue(buffer, value.encode());
+    }    else if (value is AlignmentReading) {
+      buffer.putUint8(138);
+      writeValue(buffer, value.encode());
+    }    else if (value is FrameAnalysis) {
+      buffer.putUint8(139);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -670,16 +779,21 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : FlashMode.values[value];
       case 132:
-        return CameraDescription.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : AlignmentStatus.values[value];
       case 133:
-        return CameraConfiguration.decode(readValue(buffer)!);
+        return CameraDescription.decode(readValue(buffer)!);
       case 134:
-        return CameraSession.decode(readValue(buffer)!);
+        return CameraConfiguration.decode(readValue(buffer)!);
       case 135:
-        return CameraCapabilities.decode(readValue(buffer)!);
+        return CameraSession.decode(readValue(buffer)!);
       case 136:
-        return CaptureResult.decode(readValue(buffer)!);
+        return CameraCapabilities.decode(readValue(buffer)!);
       case 137:
+        return CaptureResult.decode(readValue(buffer)!);
+      case 138:
+        return AlignmentReading.decode(readValue(buffer)!);
+      case 139:
         return FrameAnalysis.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -950,6 +1064,45 @@ class CameraHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[position]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Loads an upright copy of the photo at [path] as the alignment reference and
+  /// returns its feature count. Fails with `reference_unusable`.
+  Future<int> setReference(String path) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.setReference$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as int;
+  }
+
+  Future<void> clearReference() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.clearReference$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

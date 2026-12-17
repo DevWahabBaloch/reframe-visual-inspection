@@ -10,7 +10,10 @@ Pod::Spec.new do |s|
   s.public_header_files = 'Classes/core/*.h'
   s.resource_bundles = { 'reframe_camera_ios_privacy' => ['Resources/PrivacyInfo.xcprivacy'] }
   s.library          = 'c++'
-  s.frameworks       = 'AVFoundation', 'CoreMotion', 'CoreVideo', 'ImageIO'
+  # Fetched by scripts/fetch_opencv.sh ios; not committed.
+  s.vendored_frameworks = 'Frameworks/opencv2.framework'
+  s.frameworks       = 'Accelerate', 'AVFoundation', 'CoreGraphics', 'CoreImage', 'CoreMedia',
+                       'CoreMotion', 'CoreVideo', 'ImageIO', 'QuartzCore', 'UIKit'
   s.dependency 'Flutter'
   s.platform         = :ios, '15.0'
   s.swift_version    = '5.0'

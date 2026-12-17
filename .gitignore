@@ -17,3 +17,6 @@ key.properties
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+
+third_party/
+packages/reframe_camera_ios/ios/Frameworks/

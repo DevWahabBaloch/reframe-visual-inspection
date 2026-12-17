@@ -12,6 +12,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry
 import io.flutter.view.TextureRegistry
+import java.util.concurrent.Executors
 
 private const val PERMISSION_REQUEST = 0x5246
 
@@ -26,6 +27,8 @@ class ReframeCameraPlugin : FlutterPlugin, ActivityAware, CameraHostApi,
     private var engine: CameraEngine? = null
     private var producer: TextureRegistry.SurfaceProducer? = null
     private val main = Handler(Looper.getMainLooper())
+    private val aligner = Aligner()
+    private val loader = Executors.newSingleThreadExecutor()
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         this.binding = binding
@@ -106,7 +109,7 @@ class ReframeCameraPlugin : FlutterPlugin, ActivityAware, CameraHostApi,
             val surface = binding.textureRegistry.createSurfaceProducer()
             producer = surface
             val analyzer = if (configuration.enableAnalysis) {
-                FrameAnalyzer(host, { result -> main.post { flutter.onFrameAnalysis(result) {} } })
+                FrameAnalyzer(host, aligner, { result -> main.post { flutter.onFrameAnalysis(result) {} } })
             } else {
                 null
             }
@@ -191,6 +194,24 @@ class ReframeCameraPlugin : FlutterPlugin, ActivityAware, CameraHostApi,
         it.applyControls(change(it.controls), callback)
     }
 
+    override fun setReference(path: String, callback: (Result<Long>) -> Unit) =
+        guarded(callback) {
+            loader.execute {
+                val result = runCatching { aligner.setReference(path) }
+                main.post {
+                    val count = result.getOrDefault(0)
+                    callback(
+                        if (count > 0) Result.success(count.toLong())
+                        else Result.failure(
+                            cameraError("reference_unusable", "Not enough detail to align to"),
+                        ),
+                    )
+                }
+            }
+        }
+
+    override fun clearReference() = aligner.clear()
+
     override fun dispose(callback: (Result<Unit>) -> Unit) {
         release()
         callback(Result.success(Unit))
@@ -201,5 +222,6 @@ class ReframeCameraPlugin : FlutterPlugin, ActivityAware, CameraHostApi,
         engine = null
         producer?.release()
         producer = null
+        aligner.clear()
     }
 }

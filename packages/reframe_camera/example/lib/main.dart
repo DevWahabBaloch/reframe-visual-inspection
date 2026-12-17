@@ -113,9 +113,34 @@ class _CameraPageState extends State<CameraPage> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ReframeCameraPreview(
-                          controller: camera,
-                          fit: BoxFit.contain,
+                        ListenableBuilder(
+                          listenable: camera,
+                          builder: (_, _) => ReframeCameraPreview(
+                            controller: camera,
+                            fit: BoxFit.contain,
+                            overlay: camera.referencePath == null
+                                ? null
+                                : IgnorePointer(
+                                    child: Image.file(
+                                      File(camera.referencePath!),
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 1080,
+                                      opacity: const AlwaysStoppedAnimation(
+                                        0.35,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: ListenableBuilder(
+                              listenable: camera,
+                              builder: (_, _) => _referenceControls(camera),
+                            ),
+                          ),
                         ),
                         Align(
                           alignment: Alignment.topLeft,
@@ -146,6 +171,61 @@ class _CameraPageState extends State<CameraPage> {
                 ],
               ),
       ),
+    );
+  }
+
+  static const _instructions = {
+    Guidance.searching: 'Looking for the reference',
+    Guidance.improveLighting: 'Too little detail: improve the lighting',
+    Guidance.notRecognised: 'Reference not recognised',
+    Guidance.rotateClockwise: 'Rotate clockwise',
+    Guidance.rotateCounterclockwise: 'Rotate counterclockwise',
+    Guidance.moveCloser: 'Move closer',
+    Guidance.moveFarther: 'Move farther away',
+    Guidance.moveLeft: 'Move left',
+    Guidance.moveRight: 'Move right',
+    Guidance.tiltUp: 'Tilt up',
+    Guidance.tiltDown: 'Tilt down',
+    Guidance.aligned: 'Aligned: hold steady',
+  };
+
+  Widget _referenceControls(ReframeCameraController camera) {
+    final guidance = camera.guidance;
+    final last = _last;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (guidance == null)
+          FilledButton(
+            onPressed:
+                last == null ||
+                    !camera.isInitialized ||
+                    _lens != LensDirection.back
+                ? null
+                : () => _run(() => camera.setReference(last.path)),
+            child: const Text('Use last photo as reference'),
+          )
+        else ...[
+          FilledButton.tonal(
+            onPressed: () => _run(camera.clearReference),
+            child: const Text('Clear reference'),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(8),
+            color: guidance == Guidance.aligned
+                ? Colors.green.shade800
+                : Colors.black87,
+            child: Text(
+              '${_instructions[guidance]}\n'
+              'score ${camera.alignment?.score.toStringAsFixed(0) ?? '-'}  '
+              'inliers ${camera.alignment?.inliers ?? 0}  '
+              '${(camera.alignment?.processingMicros ?? 0) ~/ 1000} ms',
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ],
     );
   }
 

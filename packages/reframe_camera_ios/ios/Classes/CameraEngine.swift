@@ -31,12 +31,12 @@ final class CameraEngine: NSObject, FlutterTexture, AVCaptureVideoDataOutputSamp
   private var firstFrame: ((CVPixelBuffer) -> Void)?
 
   init(
-    registry: FlutterTextureRegistry, analyze: Bool,
+    registry: FlutterTextureRegistry, analyze: Bool, aligner: Aligner,
     onAnalysis: @escaping (FrameAnalysis) -> Void,
     onError: @escaping (String, String) -> Void
   ) {
     self.registry = registry
-    self.analyzer = analyze ? FrameAnalyzer() : nil
+    self.analyzer = analyze ? FrameAnalyzer(aligner: aligner) : nil
     self.onAnalysis = onAnalysis
     self.onError = onError
     super.init()

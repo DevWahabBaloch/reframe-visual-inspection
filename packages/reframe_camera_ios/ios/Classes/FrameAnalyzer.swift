@@ -8,6 +8,12 @@ final class FrameAnalyzer {
   private let motion = CMMotionManager()
   private var lastRun: CFTimeInterval = 0
   private var skipped: Int64 = 0
+  private var alignTurn = false
+  private let aligner: Aligner
+
+  init(aligner: Aligner) {
+    self.aligner = aligner
+  }
 
   func start() {
     guard motion.isGyroAvailable else { return }
@@ -54,6 +60,10 @@ final class FrameAnalyzer {
       Int32(CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)), &metrics)
     guard ok == 1 else { return nil }
 
+    let qualityMicros = Int64((DispatchTime.now().uptimeNanoseconds - begin) / 1000)
+    // Alignment costs far more than the metrics, so it runs at half the rate.
+    alignTurn.toggle()
+    let alignment = alignTurn ? aligner.align(buffer) : nil
     let rate = motion.gyroData?.rotationRate
     let result = FrameAnalysis(
       timestampNs: timestampNs,
@@ -64,8 +74,9 @@ final class FrameAnalyzer {
       contrast: metrics.contrast,
       frameDifference: metrics.frame_difference,
       angularVelocity: rate.map { ($0.x * $0.x + $0.y * $0.y + $0.z * $0.z).squareRoot() },
-      processingMicros: Int64((DispatchTime.now().uptimeNanoseconds - begin) / 1000),
-      skippedFrames: skipped)
+      processingMicros: qualityMicros,
+      skippedFrames: skipped,
+      alignment: alignment)
     skipped = 0
     return result
   }

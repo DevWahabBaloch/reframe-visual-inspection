@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:reframe_camera_platform_interface/reframe_camera_platform_interface.dart';
 
 import 'auto_capture.dart';
+import 'guidance.dart';
 import 'quality.dart';
 
 class CameraError {
@@ -27,8 +28,10 @@ class ReframeCameraController extends ChangeNotifier
     this.enableAnalysis = true,
     this.thresholds = const QualityThresholds(),
     AutoCaptureMachine? autoCapture,
+    GuidanceEngine? guidanceEngine,
     CameraHostApi? hostApi,
   }) : autoCapture = autoCapture ?? AutoCaptureMachine(),
+       _guidance = guidanceEngine ?? GuidanceEngine(),
        _host = hostApi ?? CameraHostApi();
 
   final CameraBackend backend;
@@ -37,6 +40,14 @@ class ReframeCameraController extends ChangeNotifier
   final QualityThresholds thresholds;
   final AutoCaptureMachine autoCapture;
   final CameraHostApi _host;
+  final GuidanceEngine _guidance;
+
+  /// An "aligned" verdict older than this no longer allows auto capture.
+  static const _maxReadingAge = Duration(seconds: 1);
+
+  String? _referencePath;
+  AlignmentReading? _alignment;
+  Duration? _alignmentTime;
 
   final _captures = StreamController<CaptureResult>.broadcast();
   final _errors = StreamController<CameraError>.broadcast();
@@ -48,6 +59,14 @@ class ReframeCameraController extends ChangeNotifier
   Future<void>? _initializing;
   bool _capturing = false;
   bool _disposed = false;
+
+  String? get referencePath => _referencePath;
+
+  /// Latest comparison with the reference; null without one.
+  AlignmentReading? get alignment => _alignment;
+
+  /// What to tell the user; null without a reference.
+  Guidance? get guidance => _referencePath == null ? null : _guidance.guidance;
 
   CameraSession? get session => _session;
   CameraCapabilities? get capabilities => _capabilities;
@@ -108,6 +127,36 @@ class ReframeCameraController extends ChangeNotifier
     }
   }
 
+  /// Guides the user towards the viewpoint of the photo at [path]. While a
+  /// reference is set, auto capture also requires alignment.
+  ///
+  /// Rear camera and portrait only. Fails with `reference_unusable` when the
+  /// photo has too little detail.
+  Future<void> setReference(String path) async {
+    if (!enableAnalysis) throw StateError('Alignment needs enableAnalysis');
+    if (lensDirection != LensDirection.back) {
+      throw UnsupportedError('Alignment supports the rear camera only');
+    }
+    _forgetReference();
+    await _host.setReference(path);
+    if (_disposed) return;
+    _referencePath = path;
+    notifyListeners();
+  }
+
+  Future<void> clearReference() async {
+    _forgetReference();
+    notifyListeners();
+    await _host.clearReference();
+  }
+
+  void _forgetReference() {
+    _referencePath = null;
+    _alignment = null;
+    _alignmentTime = null;
+    _guidance.reset();
+  }
+
   void setAutoCapture(bool enabled) {
     if (enabled && !enableAnalysis) {
       throw StateError('Auto capture needs enableAnalysis');
@@ -145,9 +194,22 @@ class ReframeCameraController extends ChangeNotifier
     if (_disposed || !isInitialized) return;
     _analysis = analysis;
     final quality = _quality = QualityAssessment.of(analysis, thresholds);
+    final time = Duration(microseconds: analysis.timestampNs ~/ 1000);
+    final reading = analysis.alignment;
+    if (_referencePath != null && reading != null) {
+      _alignment = reading;
+      _alignmentTime = time;
+      _guidance.add(reading);
+    }
+    final readingTime = _alignmentTime;
     final fire = autoCapture.onFrame(
       quality,
-      Duration(microseconds: analysis.timestampNs ~/ 1000),
+      time,
+      gate:
+          _referencePath == null ||
+          (_guidance.isAligned &&
+              readingTime != null &&
+              time - readingTime <= _maxReadingAge),
     );
     notifyListeners();
     if (fire) {

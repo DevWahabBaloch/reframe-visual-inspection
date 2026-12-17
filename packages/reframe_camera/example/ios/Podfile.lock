@@ -21,7 +21,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
-  reframe_camera_ios: 8b584b603f4d89a1b236b7659604130799a558e9
+  reframe_camera_ios: 7f70675290a37686ce068cb1e491b7489f3bd311
 
 PODFILE CHECKSUM: e710ef505c05d7f20c5d5b96ddfb6c4e96bb24fd
 

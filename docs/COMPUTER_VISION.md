@@ -8,7 +8,15 @@ Thresholds live in `QualityThresholds`. They are **uncalibrated**: sharpness dep
 on the scene (a plain white door scores low even when in focus). There is no post-capture
 quality check on the full-resolution photo yet.
 
-## Planned (phase 4 and 5)
-Features (ORB and AKAZE to be compared), ratio test, RANSAC, similarity or homography with
-rejection when confidence is low. A single homography will not model a 3-D car across large
-viewpoint changes, so parallax must be detected and reported.
+## Alignment
+`reframe_align.cpp`: ORB (700 features, images scaled to 480 px on the long side), ratio test,
+RANSAC similarity transform (shift, scale, in-plane rotation). Results are rejected below 18
+inliers or a 35 % inlier ratio. Runs on every second analysed frame. `GuidanceEngine` (Dart)
+smooths readings and shows one instruction, with hysteresis. Auto capture requires "aligned".
+
+Host tests on **synthetic** scenes: known transforms recovered, 0 of 300 unrelated scenes
+accepted. All thresholds are uncalibrated and nothing has been measured on real subjects.
+
+Limits: a similarity transform does not model perspective, so there is no guidance for
+walking around an object, and large viewpoint changes on 3-D subjects will be rejected or
+misread. Rear camera and portrait only. AKAZE and homography have not been compared.

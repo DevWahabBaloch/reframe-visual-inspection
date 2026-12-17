@@ -53,6 +53,7 @@ internal class MotionSensor(context: Context) : SensorEventListener {
  */
 internal class FrameAnalyzer(
     context: Context,
+    private val aligner: Aligner,
     private val emit: (FrameAnalysis) -> Unit,
     private val minIntervalMs: Long = 100,
 ) {
@@ -61,12 +62,16 @@ internal class FrameAnalyzer(
     private var handle = NativeMetrics.create()
     private var lastRunMs = 0L
     private var skipped = 0L
+    private var alignTurn = false
 
     fun start() = motion.start()
     fun pause() = motion.stop()
 
     @Synchronized
-    fun process(luma: ByteBuffer, width: Int, height: Int, rowStride: Int, timestampNs: Long) {
+    fun process(
+        luma: ByteBuffer, width: Int, height: Int, rowStride: Int, timestampNs: Long,
+        rotationDegrees: Int,
+    ) {
         if (handle == 0L) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastRunMs < minIntervalMs) {
@@ -76,6 +81,14 @@ internal class FrameAnalyzer(
         lastRunMs = now
         val begin = System.nanoTime()
         if (!NativeMetrics.process(handle, luma, width, height, rowStride, values)) return
+        val quality = System.nanoTime()
+        // Alignment costs far more than the metrics, so it runs at half the rate.
+        alignTurn = !alignTurn
+        val alignment = if (alignTurn) {
+            aligner.align(luma, width, height, rowStride, rotationDegrees)
+        } else {
+            null
+        }
         emit(
             FrameAnalysis(
                 timestampNs = timestampNs,
@@ -86,8 +99,9 @@ internal class FrameAnalyzer(
                 contrast = values[4],
                 frameDifference = values[5],
                 angularVelocity = motion.angularVelocity,
-                processingMicros = (System.nanoTime() - begin) / 1000,
+                processingMicros = (quality - begin) / 1000,
                 skippedFrames = skipped,
+                alignment = alignment,
             ),
         )
         skipped = 0

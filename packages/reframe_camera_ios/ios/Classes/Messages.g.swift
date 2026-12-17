@@ -209,6 +209,13 @@ enum FlashMode: Int, CaseIterable {
   case on = 2
 }
 
+enum AlignmentStatus: Int, CaseIterable {
+  case ok = 0
+  case noReference = 1
+  case tooFewFeatures = 2
+  case notRecognised = 3
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct CameraDescription: Hashable, CustomStringConvertible {
   var id: String
@@ -554,6 +561,87 @@ struct CaptureResult: Hashable, CustomStringConvertible {
   }
 }
 
+/// How the reference's content appears in the current frame.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AlignmentReading: Hashable, CustomStringConvertible {
+  var status: AlignmentStatus
+  /// 0..100; meaningful only when [status] is ok.
+  var score: Double
+  /// Positive when content sits right of / below its reference position.
+  var offsetX: Double
+  var offsetY: Double
+  /// Above 1 the content looks larger than in the reference.
+  var scale: Double
+  /// Positive when content is rotated clockwise.
+  var rotationDegrees: Double
+  var matches: Int64
+  var inliers: Int64
+  var processingMicros: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AlignmentReading? {
+    let status = pigeonVar_list[0] as! AlignmentStatus
+    let score = pigeonVar_list[1] as! Double
+    let offsetX = pigeonVar_list[2] as! Double
+    let offsetY = pigeonVar_list[3] as! Double
+    let scale = pigeonVar_list[4] as! Double
+    let rotationDegrees = pigeonVar_list[5] as! Double
+    let matches = pigeonVar_list[6] as! Int64
+    let inliers = pigeonVar_list[7] as! Int64
+    let processingMicros = pigeonVar_list[8] as! Int64
+
+    return AlignmentReading(
+      status: status,
+      score: score,
+      offsetX: offsetX,
+      offsetY: offsetY,
+      scale: scale,
+      rotationDegrees: rotationDegrees,
+      matches: matches,
+      inliers: inliers,
+      processingMicros: processingMicros
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      status,
+      score,
+      offsetX,
+      offsetY,
+      scale,
+      rotationDegrees,
+      matches,
+      inliers,
+      processingMicros,
+    ]
+  }
+  static func == (lhs: AlignmentReading, rhs: AlignmentReading) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.score, rhs.score) && MessagesPigeonInternal.deepEquals(lhs.offsetX, rhs.offsetX) && MessagesPigeonInternal.deepEquals(lhs.offsetY, rhs.offsetY) && MessagesPigeonInternal.deepEquals(lhs.scale, rhs.scale) && MessagesPigeonInternal.deepEquals(lhs.rotationDegrees, rhs.rotationDegrees) && MessagesPigeonInternal.deepEquals(lhs.matches, rhs.matches) && MessagesPigeonInternal.deepEquals(lhs.inliers, rhs.inliers) && MessagesPigeonInternal.deepEquals(lhs.processingMicros, rhs.processingMicros)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AlignmentReading")
+    MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: score, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: offsetX, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: offsetY, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: scale, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: rotationDegrees, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: matches, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inliers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: processingMicros, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AlignmentReading(status: \(String(describing: status)), score: \(String(describing: score)), offsetX: \(String(describing: offsetX)), offsetY: \(String(describing: offsetY)), scale: \(String(describing: scale)), rotationDegrees: \(String(describing: rotationDegrees)), matches: \(String(describing: matches)), inliers: \(String(describing: inliers)), processingMicros: \(String(describing: processingMicros)))"
+  }
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -572,6 +660,8 @@ struct FrameAnalysis: Hashable, CustomStringConvertible {
   var processingMicros: Int64
   /// Frames received since the last result that were not analysed (rate limit).
   var skippedFrames: Int64
+  /// Set only on frames that were compared with the reference.
+  var alignment: AlignmentReading? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -586,6 +676,7 @@ struct FrameAnalysis: Hashable, CustomStringConvertible {
     let angularVelocity: Double? = nilOrValue(pigeonVar_list[7])
     let processingMicros = pigeonVar_list[8] as! Int64
     let skippedFrames = pigeonVar_list[9] as! Int64
+    let alignment: AlignmentReading? = nilOrValue(pigeonVar_list[10])
 
     return FrameAnalysis(
       timestampNs: timestampNs,
@@ -597,7 +688,8 @@ struct FrameAnalysis: Hashable, CustomStringConvertible {
       frameDifference: frameDifference,
       angularVelocity: angularVelocity,
       processingMicros: processingMicros,
-      skippedFrames: skippedFrames
+      skippedFrames: skippedFrames,
+      alignment: alignment
     )
   }
   func toList() -> [Any?] {
@@ -612,13 +704,14 @@ struct FrameAnalysis: Hashable, CustomStringConvertible {
       angularVelocity,
       processingMicros,
       skippedFrames,
+      alignment,
     ]
   }
   static func == (lhs: FrameAnalysis, rhs: FrameAnalysis) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.timestampNs, rhs.timestampNs) && MessagesPigeonInternal.deepEquals(lhs.sharpness, rhs.sharpness) && MessagesPigeonInternal.deepEquals(lhs.meanLuma, rhs.meanLuma) && MessagesPigeonInternal.deepEquals(lhs.shadowClipped, rhs.shadowClipped) && MessagesPigeonInternal.deepEquals(lhs.highlightClipped, rhs.highlightClipped) && MessagesPigeonInternal.deepEquals(lhs.contrast, rhs.contrast) && MessagesPigeonInternal.deepEquals(lhs.frameDifference, rhs.frameDifference) && MessagesPigeonInternal.deepEquals(lhs.angularVelocity, rhs.angularVelocity) && MessagesPigeonInternal.deepEquals(lhs.processingMicros, rhs.processingMicros) && MessagesPigeonInternal.deepEquals(lhs.skippedFrames, rhs.skippedFrames)
+    return MessagesPigeonInternal.deepEquals(lhs.timestampNs, rhs.timestampNs) && MessagesPigeonInternal.deepEquals(lhs.sharpness, rhs.sharpness) && MessagesPigeonInternal.deepEquals(lhs.meanLuma, rhs.meanLuma) && MessagesPigeonInternal.deepEquals(lhs.shadowClipped, rhs.shadowClipped) && MessagesPigeonInternal.deepEquals(lhs.highlightClipped, rhs.highlightClipped) && MessagesPigeonInternal.deepEquals(lhs.contrast, rhs.contrast) && MessagesPigeonInternal.deepEquals(lhs.frameDifference, rhs.frameDifference) && MessagesPigeonInternal.deepEquals(lhs.angularVelocity, rhs.angularVelocity) && MessagesPigeonInternal.deepEquals(lhs.processingMicros, rhs.processingMicros) && MessagesPigeonInternal.deepEquals(lhs.skippedFrames, rhs.skippedFrames) && MessagesPigeonInternal.deepEquals(lhs.alignment, rhs.alignment)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -633,10 +726,11 @@ struct FrameAnalysis: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: angularVelocity, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: processingMicros, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: skippedFrames, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: alignment, hasher: &hasher)
   }
 
   public var description: String {
-    return "FrameAnalysis(timestampNs: \(String(describing: timestampNs)), sharpness: \(String(describing: sharpness)), meanLuma: \(String(describing: meanLuma)), shadowClipped: \(String(describing: shadowClipped)), highlightClipped: \(String(describing: highlightClipped)), contrast: \(String(describing: contrast)), frameDifference: \(String(describing: frameDifference)), angularVelocity: \(String(describing: angularVelocity)), processingMicros: \(String(describing: processingMicros)), skippedFrames: \(String(describing: skippedFrames)))"
+    return "FrameAnalysis(timestampNs: \(String(describing: timestampNs)), sharpness: \(String(describing: sharpness)), meanLuma: \(String(describing: meanLuma)), shadowClipped: \(String(describing: shadowClipped)), highlightClipped: \(String(describing: highlightClipped)), contrast: \(String(describing: contrast)), frameDifference: \(String(describing: frameDifference)), angularVelocity: \(String(describing: angularVelocity)), processingMicros: \(String(describing: processingMicros)), skippedFrames: \(String(describing: skippedFrames)), alignment: \(String(describing: alignment)))"
   }
 }
 
@@ -662,16 +756,24 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 132:
-      return CameraDescription.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return AlignmentStatus(rawValue: enumResultAsInt)
+      }
+      return nil
     case 133:
-      return CameraConfiguration.fromList(self.readValue() as! [Any?])
+      return CameraDescription.fromList(self.readValue() as! [Any?])
     case 134:
-      return CameraSession.fromList(self.readValue() as! [Any?])
+      return CameraConfiguration.fromList(self.readValue() as! [Any?])
     case 135:
-      return CameraCapabilities.fromList(self.readValue() as! [Any?])
+      return CameraSession.fromList(self.readValue() as! [Any?])
     case 136:
-      return CaptureResult.fromList(self.readValue() as! [Any?])
+      return CameraCapabilities.fromList(self.readValue() as! [Any?])
     case 137:
+      return CaptureResult.fromList(self.readValue() as! [Any?])
+    case 138:
+      return AlignmentReading.fromList(self.readValue() as! [Any?])
+    case 139:
       return FrameAnalysis.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -690,23 +792,29 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? FlashMode {
       super.writeByte(131)
       super.writeValue(value.rawValue)
-    } else if let value = value as? CameraDescription {
+    } else if let value = value as? AlignmentStatus {
       super.writeByte(132)
-      super.writeValue(value.toList())
-    } else if let value = value as? CameraConfiguration {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? CameraDescription {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? CameraSession {
+    } else if let value = value as? CameraConfiguration {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? CameraCapabilities {
+    } else if let value = value as? CameraSession {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? CaptureResult {
+    } else if let value = value as? CameraCapabilities {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? FrameAnalysis {
+    } else if let value = value as? CaptureResult {
       super.writeByte(137)
+      super.writeValue(value.toList())
+    } else if let value = value as? AlignmentReading {
+      super.writeByte(138)
+      super.writeValue(value.toList())
+    } else if let value = value as? FrameAnalysis {
+      super.writeByte(139)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -748,6 +856,10 @@ protocol CameraHostApi {
   func setManualExposure(iso: Int64?, durationNs: Int64?, completion: @escaping (Result<Void, Error>) -> Void)
   /// Lens position from 0 (infinity) to 1 (closest). Null restores auto focus.
   func setFocusDistance(position: Double?, completion: @escaping (Result<Void, Error>) -> Void)
+  /// Loads an upright copy of the photo at [path] as the alignment reference and
+  /// returns its feature count. Fails with `reference_unusable`.
+  func setReference(path: String, completion: @escaping (Result<Int64, Error>) -> Void)
+  func clearReference() throws
   func dispose(completion: @escaping (Result<Void, Error>) -> Void)
 }
 
@@ -985,6 +1097,38 @@ class CameraHostApiSetup {
       }
     } else {
       setFocusDistanceChannel.setMessageHandler(nil)
+    }
+    /// Loads an upright copy of the photo at [path] as the alignment reference and
+    /// returns its feature count. Fails with `reference_unusable`.
+    let setReferenceChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.setReference\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setReferenceChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let pathArg = args[0] as! String
+        api.setReference(path: pathArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      setReferenceChannel.setMessageHandler(nil)
+    }
+    let clearReferenceChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.clearReference\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      clearReferenceChannel.setMessageHandler { _, reply in
+        do {
+          try api.clearReference()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      clearReferenceChannel.setMessageHandler(nil)
     }
     let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

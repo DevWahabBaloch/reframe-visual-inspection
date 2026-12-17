@@ -1,25 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reframe_camera/reframe_camera.dart';
 
-FrameAnalysis frame({
-  int ms = 0,
-  double sharpness = 200,
-  double meanLuma = 120,
-  double highlights = 0,
-  double difference = 1,
-  double? gyro = 0.01,
-}) => FrameAnalysis(
-  timestampNs: ms * 1000000,
-  sharpness: sharpness,
-  meanLuma: meanLuma,
-  shadowClipped: 0,
-  highlightClipped: highlights,
-  contrast: 50,
-  frameDifference: difference,
-  angularVelocity: gyro,
-  processingMicros: 1,
-  skippedFrames: 0,
-);
+import 'frames.dart';
 
 void main() {
   const limits = QualityThresholds();

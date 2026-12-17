@@ -19,3 +19,7 @@ Gradle 8.14, AGP 8.11.1, Kotlin 2.2.20, JDK 21. No global tool was upgraded.
   `scripts/build_ios.sh` avoids it with a local DerivedData folder.
 - Device signing: Flutter reports the saved signing certificate is not a valid development
   certificate. Set a team in Xcode before running on an iPhone, and do not commit it.
+
+## OpenCV
+`./scripts/fetch_opencv.sh ios` (about 75 MB download, 250 MB unpacked) is required before an
+iOS build. `./scripts/fetch_opencv.sh host` builds what `scripts/test_native.sh` needs.

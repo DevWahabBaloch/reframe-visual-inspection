@@ -96,6 +96,7 @@ internal class CameraXEngine(
         val useCases = mutableListOf(preview, capture)
         if (analyzer != null) {
             val analysis = ImageAnalysis.Builder()
+                .setTargetRotation(rotation)
                 // Never queue frames: a slow analyser just sees fewer of them.
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setResolutionSelector(
@@ -113,7 +114,7 @@ internal class CameraXEngine(
                         val plane = it.planes[0]
                         analyzer.process(
                             plane.buffer, it.width, it.height, plane.rowStride,
-                            it.imageInfo.timestamp,
+                            it.imageInfo.timestamp, it.imageInfo.rotationDegrees,
                         )
                     }
                 }

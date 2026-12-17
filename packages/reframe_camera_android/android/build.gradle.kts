@@ -54,9 +54,23 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17 -O2"
+                // The OpenCV prefab is built against the shared C++ runtime.
+                arguments += "-DANDROID_STL=c++_shared"
                 // Required for Google Play's 16 KB page size devices.
                 arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
             }
+        }
+    }
+
+    buildFeatures {
+        prefab = true
+    }
+
+    // OpenCV's AAR already ships the C++ runtime; packaging ours too would clash
+    // in every app that uses the plugin.
+    packaging {
+        jniLibs {
+            excludes += "**/libc++_shared.so"
         }
     }
 
@@ -89,6 +103,7 @@ dependencies {
     implementation("androidx.camera:camera-core:$cameraVersion")
     implementation("androidx.camera:camera-camera2:$cameraVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraVersion")
+    implementation("org.opencv:opencv:4.14.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("org.mockito:mockito-core:5.0.0")
 }

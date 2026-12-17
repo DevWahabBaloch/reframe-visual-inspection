@@ -12,7 +12,11 @@
 
 Native preview, photo capture, camera switching, zoom/torch/flash/focus/exposure APIs,
 per-frame sharpness, exposure and motion measurements, and stability-based auto capture.
-Reference-image alignment and change detection are **not implemented yet**.
+Reference-image alignment is implemented but not yet tried on a device. Change detection is
+**not implemented**.
+
+Before building, fetch OpenCV: `./scripts/fetch_opencv.sh ios` for iOS and
+`./scripts/fetch_opencv.sh host` for the C++ tests. Android downloads it through Gradle.
 
 ## Quick start
 

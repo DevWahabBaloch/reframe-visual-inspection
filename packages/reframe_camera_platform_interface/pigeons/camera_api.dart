@@ -127,6 +127,40 @@ class CaptureResult {
   double? aperture;
 }
 
+enum AlignmentStatus { ok, noReference, tooFewFeatures, notRecognised }
+
+/// How the reference's content appears in the current frame.
+class AlignmentReading {
+  AlignmentReading({
+    required this.status,
+    required this.score,
+    required this.offsetX,
+    required this.offsetY,
+    required this.scale,
+    required this.rotationDegrees,
+    required this.matches,
+    required this.inliers,
+    required this.processingMicros,
+  });
+  AlignmentStatus status;
+
+  /// 0..100; meaningful only when [status] is ok.
+  double score;
+
+  /// Positive when content sits right of / below its reference position.
+  double offsetX;
+  double offsetY;
+
+  /// Above 1 the content looks larger than in the reference.
+  double scale;
+
+  /// Positive when content is rotated clockwise.
+  double rotationDegrees;
+  int matches;
+  int inliers;
+  int processingMicros;
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -140,6 +174,7 @@ class FrameAnalysis {
     this.angularVelocity,
     required this.processingMicros,
     required this.skippedFrames,
+    this.alignment,
   });
   int timestampNs;
 
@@ -159,6 +194,9 @@ class FrameAnalysis {
 
   /// Frames received since the last result that were not analysed (rate limit).
   int skippedFrames;
+
+  /// Set only on frames that were compared with the reference.
+  AlignmentReading? alignment;
 }
 
 @HostApi()
@@ -204,6 +242,13 @@ abstract class CameraHostApi {
   /// Lens position from 0 (infinity) to 1 (closest). Null restores auto focus.
   @async
   void setFocusDistance(double? position);
+
+  /// Loads an upright copy of the photo at [path] as the alignment reference and
+  /// returns its feature count. Fails with `reference_unusable`.
+  @async
+  int setReference(String path);
+
+  void clearReference();
 
   @async
   void dispose();

@@ -64,11 +64,8 @@ CameraX 1.7.0 (camera-core, camera-camera2, camera-lifecycle); pigeon 27.3.0 (de
 `./scripts/build_ios.sh`.
 
 ## Needs the owner
-Device testing on 2026-12-17 did not start:
-1. iPhone: resolved; the app was run from Xcode.
-2. Pixel 8: resolved by restarting the adb server.
-3. Mount `PencilLive` or repoint the Xcode module cache (affects iOS runs on this Mac).
-4. Free disk space.
+1. Mount `PencilLive` or repoint the Xcode module cache (affects iOS builds on this Mac).
+2. Free disk space.
 
 The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be committed.
 

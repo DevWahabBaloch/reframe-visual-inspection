@@ -163,6 +163,13 @@ void main() {
         Guidance.notRecognised,
       });
 
+      // Tells a phone that shifted after the first photo (old reference stays
+      // off, fresh one is aligned) from photos that never match live frames.
+      await scenario('first photo again', same, {Guidance.aligned});
+      final second = await camera.takePicture();
+      await scenario('fresh photo', second.path, {Guidance.aligned});
+      await File(second.path).delete();
+
       await expectLater(
         camera.setReference(await unrelated(false)),
         throwsA(anything),

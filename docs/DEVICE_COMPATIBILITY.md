@@ -20,7 +20,11 @@ deliberate movement in each direction, changed lighting, returning later to the 
 `integration_test/alignment_device_test.dart`:
 - Passed: session starts (AVFoundation, 1320x1760), rear photo 3024x4032, front photo,
   torch calls accepted, unrelated picture and blank reference rejected, no camera errors.
-- Alignment ran at 13-17 ms per comparison, but 5 of 7 movement scenarios gave the wrong
-  instruction. Offsets changed from step to step, consistent with the phone being moved; this
-  is not confirmed. **Alignment accuracy on iOS is not verified**; rerun with the phone propped.
+- Alignment, 16-17 ms per comparison. A reference taken immediately before comparing aligned
+  with score 99 (offset 0.3 %, scale 1.000, rotation 0.0 deg).
+- Against the first photo of the run every reading carried a constant offset (about 10 %
+  sideways, 4 % vertical, 1 deg), also on a second comparison later, so the phone most likely
+  shifted just after that photo. After subtracting it, the zoom, left, right and both
+  rotation scenarios matched the simulated change. Movement was simulated, not physical; up,
+  down and real viewpoint changes were not tested. The test reports these as failures.
 - Not checked: preview appearance, auto capture, resume, flash, focus, manual controls.

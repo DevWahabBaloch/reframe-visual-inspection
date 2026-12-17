@@ -1,6 +1,6 @@
 # Known limitations
 
-- One physical Android device tested (Pixel 8). iOS capture checked on one iPhone; iOS alignment is not verified.
+- One physical Android device tested (Pixel 8). iOS capture and alignment checked briefly on one iPhone.
 - Alignment has had short indoor checks only, with a just-taken reference. Rear camera and
   portrait only.
 - The official iOS OpenCV framework has no arm64 simulator slice, so the example no longer

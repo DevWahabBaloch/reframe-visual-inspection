@@ -28,3 +28,8 @@ deliberate movement in each direction, changed lighting, returning later to the 
   rotation scenarios matched the simulated change. Movement was simulated, not physical; up,
   down and real viewpoint changes were not tested. The test reports these as failures.
 - Not checked: preview appearance, auto capture, resume, flash, focus, manual controls.
+
+Rerun 2026-12-18, phone propped and left to settle for 10 s first: all scenarios passed (same
+view 98, fresh reference 98, zoom, simulated left/right/rotation, unrelated and blank rejected).
+The simulated left shift read 4.8 % instead of 10 %, so magnitudes are not yet trustworthy to
+better than about 5 %. Movement was still simulated; up and down were not tested.

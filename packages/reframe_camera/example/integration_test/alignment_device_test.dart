@@ -92,7 +92,8 @@ void main() {
         await tester.pump();
       }
 
-      await wait(3000);
+      // Let a propped phone settle after the launch before the first photo.
+      await wait(10000);
       final session = camera.session!;
       log(
         'session ${session.activeBackend.name} '
@@ -196,6 +197,6 @@ void main() {
       log('done, failures: $failures');
       expect(failures, isEmpty);
     },
-    timeout: const Timeout(Duration(minutes: 3)),
+    timeout: const Timeout(Duration(minutes: 4)),
   );
 }

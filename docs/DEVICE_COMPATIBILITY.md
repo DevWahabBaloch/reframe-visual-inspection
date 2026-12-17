@@ -16,8 +16,11 @@ zooming out "Move closer"; auto capture held back while misaligned and took one 
 aligned. Still-phone residuals were up to about 2 % offset and 2 % size. Not tested: iPhone,
 deliberate movement in each direction, changed lighting, returning later to the same subject.
 
-## iPhone 16 Pro Max, iOS 26.5: not verified
-Manual checks were reported as passing on 2026-12-17, but later the same day the phone listed
-no developer-installed app, no provisioning profile for the example existed, Xcode's
-DerivedData held no built app, and command-line signing still failed. The report is therefore
-not counted until the build that was run can be identified.
+## iPhone 16 Pro Max, iOS 26.5 (2026-12-17, release build)
+`integration_test/alignment_device_test.dart`:
+- Passed: session starts (AVFoundation, 1320x1760), rear photo 3024x4032, front photo,
+  torch calls accepted, unrelated picture and blank reference rejected, no camera errors.
+- Alignment ran at 13-17 ms per comparison, but 5 of 7 movement scenarios gave the wrong
+  instruction. Offsets changed from step to step, consistent with the phone being moved; this
+  is not confirmed. **Alignment accuracy on iOS is not verified**; rerun with the phone propped.
+- Not checked: preview appearance, auto capture, resume, flash, focus, manual controls.

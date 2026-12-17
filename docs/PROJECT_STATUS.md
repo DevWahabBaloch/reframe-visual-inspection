@@ -1,6 +1,6 @@
 # Project status — 2026-12-17
 
-**Milestone:** 1, native camera SDK. Android verified in part on a Pixel 8; **iOS not verified**.
+**Milestone:** 1, native camera SDK. Verified in part on a Pixel 8 and an iPhone 16 Pro Max; iOS alignment not verified.
 
 ## Results (actual)
 | Check | Result |
@@ -22,7 +22,7 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Pigeon contract | Tested |
 | CameraX preview, capture, lifecycle resume | Verified (Pixel 8 only) |
 | Camera2 preview, capture, lifecycle resume | Verified (Pixel 8 only) |
-| AVFoundation preview, capture, lifecycle | Implemented (Blocked: iPhone signing) |
+| AVFoundation preview, capture, lifecycle | Capture verified (iPhone 16 Pro Max); lifecycle not checked |
 | Permissions | Implemented |
 | Capability discovery | Implemented |
 | Zoom, torch, flash, focus, exposure offset | Implemented |
@@ -35,7 +35,7 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Capture haptics | Implemented |
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
-| Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: not verified |
+| Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: runs; test inconclusive |
 | Change detection and visualisations | Not started |
 | Evidence hashing, signing, export | Not started |
 | Assets, inspections, local database | Not started |
@@ -64,12 +64,12 @@ CameraX 1.7.0 (camera-core, camera-camera2, camera-lifecycle); pigeon 27.3.0 (de
 `./scripts/build_ios.sh`.
 
 ## Needs the owner
-1. iPhone: sign in to the Personal Team account in Xcode so a profile can be created.
+1. iPhone: signing resolved.
 2. Mount `PencilLive` or repoint the Xcode module cache (affects iOS builds on this Mac).
 3. Free disk space.
 
 The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be committed.
 
 ## Next actions
-1. Sign and run on the iPhone, including `integration_test/alignment_device_test.dart`.
+1. Rerun `integration_test/alignment_device_test.dart` on the iPhone, phone propped still.
 2. Check left/right, tilt and rotate on the Pixel; test alignment on a vehicle, hours apart.

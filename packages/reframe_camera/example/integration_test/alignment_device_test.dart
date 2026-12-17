@@ -12,7 +12,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reframe_camera/reframe_camera.dart';
 
-void log(String message) => debugPrint('REFRAME $message');
+/// Also written to a file, so results can be read without a debugger attached:
+/// tmp/reframe_results.txt in the app's container.
+final results = File('${Directory.systemTemp.path}/reframe_results.txt');
+
+void log(String message) {
+  debugPrint('REFRAME $message');
+  results.writeAsStringSync('$message\n', mode: FileMode.append);
+}
 
 Future<String> save(
   ui.Picture picture,
@@ -69,6 +76,8 @@ void main() {
   testWidgets(
     'capture and alignment on a device',
     (tester) async {
+      if (results.existsSync()) results.deleteSync();
+      log('started');
       final camera = ReframeCameraController();
       final errors = <String>[];
       camera.errors.listen((e) => errors.add('${e.code} ${e.message}'));
@@ -125,7 +134,8 @@ void main() {
           'x ${r?.offsetX.toStringAsFixed(3)} y ${r?.offsetY.toStringAsFixed(3)} '
           'scale ${r?.scale.toStringAsFixed(3)} '
           'rot ${r?.rotationDegrees.toStringAsFixed(1)} inliers ${r?.inliers} '
-          '${(r?.processingMicros ?? 0) ~/ 1000}ms',
+          '${(r?.processingMicros ?? 0) ~/ 1000}ms '
+          'gyro ${camera.analysis?.angularVelocity?.toStringAsFixed(3)}',
         );
         await camera.clearReference();
       }
@@ -176,6 +186,7 @@ void main() {
       await File(photo.path).delete();
 
       log('errors: $errors');
+      log('done, failures: $failures');
       expect(failures, isEmpty);
     },
     timeout: const Timeout(Duration(minutes: 3)),

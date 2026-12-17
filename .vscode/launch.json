@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Camera SDK example",
+      "type": "dart",
+      "request": "launch",
+      "program": "packages/reframe_camera/example/lib/main.dart"
+    }
+  ]
+}

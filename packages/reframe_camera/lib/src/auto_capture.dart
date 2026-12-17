@@ -71,8 +71,13 @@ class AutoCaptureMachine {
     return false;
   }
 
-  /// A manual capture also blocks the automatic one.
-  void captureStarted() => _phase = AutoCapturePhase.capturing;
+  /// A manual capture also blocks the automatic one. Has no effect while
+  /// disabled, so taking a photo never turns automatic capture on.
+  void captureStarted() {
+    if (_phase != AutoCapturePhase.disabled) {
+      _phase = AutoCapturePhase.capturing;
+    }
+  }
 
   void captureFinished({required bool success}) {
     if (_phase != AutoCapturePhase.capturing) return;

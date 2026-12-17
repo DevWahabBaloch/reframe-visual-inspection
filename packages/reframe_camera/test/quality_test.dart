@@ -98,6 +98,13 @@ void main() {
       ], isNot(contains(true)));
     });
 
+    test('a manual capture leaves a disabled machine disabled', () {
+      machine = AutoCaptureMachine()
+        ..captureStarted()
+        ..captureFinished(success: true);
+      expect(machine.phase, AutoCapturePhase.disabled);
+    });
+
     test('completes on success and re-searches on failure', () {
       machine.captureStarted();
       machine.captureFinished(success: false);

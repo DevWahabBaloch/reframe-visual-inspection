@@ -189,6 +189,9 @@ class _CameraPageState extends State<CameraPage> {
     Guidance.aligned: 'Aligned: hold steady',
   };
 
+  static String _percent(double? fraction) =>
+      '${((fraction ?? 0) * 100).toStringAsFixed(1)}%';
+
   Widget _referenceControls(ReframeCameraController camera) {
     final guidance = camera.guidance;
     final last = _last;
@@ -220,7 +223,11 @@ class _CameraPageState extends State<CameraPage> {
               '${_instructions[guidance]}\n'
               'score ${camera.alignment?.score.toStringAsFixed(0) ?? '-'}  '
               'inliers ${camera.alignment?.inliers ?? 0}  '
-              '${(camera.alignment?.processingMicros ?? 0) ~/ 1000} ms',
+              '${(camera.alignment?.processingMicros ?? 0) ~/ 1000} ms\n'
+              'x ${_percent(camera.alignment?.offsetX)}  '
+              'y ${_percent(camera.alignment?.offsetY)}  '
+              'size ${_percent((camera.alignment?.scale ?? 1) - 1)}  '
+              'rot ${camera.alignment?.rotationDegrees.toStringAsFixed(1)}°',
               textAlign: TextAlign.end,
             ),
           ),

@@ -2,7 +2,8 @@
 
 - One physical Android device tested (Pixel 8). No iPhone testing; AVFoundation capture has
   never run.
-- Alignment has not run on a device. Rear camera and portrait only.
+- Alignment has had a short check on one phone only (Pixel 8). Left/right, tilt and rotate
+  directions are not verified by deliberate movement. Rear camera and portrait only.
 - The official iOS OpenCV framework has no arm64 simulator slice, so the example no longer
   links for Apple Silicon simulators. Building an XCFramework from source would fix it.
 - No change detection, evidence signing, storage, reports or app.

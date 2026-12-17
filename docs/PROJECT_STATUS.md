@@ -35,7 +35,7 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Capture haptics | Implemented |
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
-| Reference preparation, matching, overlay, guidance | Implemented (C++ and Dart tested; builds for both; not run on a device) |
+| Reference preparation, matching, overlay, guidance | Android: tried on Pixel 8, directions partly verified. iOS: not run |
 | Change detection and visualisations | Not started |
 | Evidence hashing, signing, export | Not started |
 | Assets, inspections, local database | Not started |
@@ -76,4 +76,4 @@ The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be com
 
 ## Next actions
 1. Run the example on an iPhone; record results in DEVICE_COMPATIBILITY.md.
-2. Try alignment on the Pixel with the rear camera: set a reference, move, zoom and tilt.
+2. Check left/right, tilt and rotate instructions with deliberate movements.

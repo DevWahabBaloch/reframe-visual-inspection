@@ -9,3 +9,9 @@
 
 Not verified on the Pixel 8: torch light output, flash, tap-to-focus, exposure, manual
 controls, front-camera mirroring, release build.
+
+Alignment on the Pixel 8 (2026-12-17, one indoor scene, debug build): CameraX and Camera2
+reached "Aligned" against a just-taken reference; zooming in gave "Move farther away" and
+zooming out "Move closer"; auto capture held back while misaligned and took one photo when
+aligned. Still-phone residuals were up to about 2 % offset and 2 % size. Not tested: iPhone,
+deliberate movement in each direction, changed lighting, returning later to the same subject.

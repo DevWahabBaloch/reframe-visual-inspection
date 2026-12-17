@@ -16,9 +16,8 @@ zooming out "Move closer"; auto capture held back while misaligned and took one 
 aligned. Still-phone residuals were up to about 2 % offset and 2 % size. Not tested: iPhone,
 deliberate movement in each direction, changed lighting, returning later to the same subject.
 
-## iPhone 16 Pro Max, iOS 26.5 (2026-12-17)
-Manual checks run and reported as all passing by the owner (not observed or measured by the
-assistant): live upright preview, shutter, auto capture, "Aligned" against a just-taken
-reference, movement instructions (sideways, tilt, twist, closer), zoom, torch, camera switch,
-background and resume. Rear camera for alignment. Not covered: photo metadata, flash,
-tap-to-focus, exposure, manual controls, timings, release build.
+## iPhone 16 Pro Max, iOS 26.5: not verified
+Manual checks were reported as passing on 2026-12-17, but later the same day the phone listed
+no developer-installed app, no provisioning profile for the example existed, Xcode's
+DerivedData held no built app, and command-line signing still failed. The report is therefore
+not counted until the build that was run can be identified.

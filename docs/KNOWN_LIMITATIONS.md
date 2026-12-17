@@ -1,9 +1,10 @@
 # Known limitations
 
-- No physical-device testing. AVFoundation capture has never run.
+- One physical Android device tested (Pixel 8). No iPhone testing; AVFoundation capture has
+  never run.
 - No reference alignment, change detection, evidence signing, storage, reports or app.
-- Zoom, torch, flash, tap-to-focus, exposure, manual controls and the front camera are
-  implemented but untested on both platforms.
+- Torch light, flash, tap-to-focus, exposure and manual controls are unverified on both
+  platforms.
 - Portrait only: preview rotation is fixed when the camera opens.
 - Front-camera mirroring on Android is unverified.
 - Quality thresholds are uncalibrated; no final check of the full-resolution photo.

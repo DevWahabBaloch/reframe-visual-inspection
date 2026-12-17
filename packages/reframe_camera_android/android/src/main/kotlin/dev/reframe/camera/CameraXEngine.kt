@@ -9,6 +9,7 @@ import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.FocusMeteringAction
@@ -212,8 +213,18 @@ internal class CameraXEngine(
         )
     }
 
+    /**
+     * CameraX cancels a pending request when a newer one replaces it, which
+     * happens on every step of a zoom slider. That is not a failure.
+     */
     private fun <T> ListenableFuture<T>.finish(completion: Done) {
-        addListener({ completion(runCatching { get() }.map {}) }, main)
+        addListener({
+            completion(
+                runCatching { get() }.map {}.recoverCatching { error ->
+                    if (error.cause !is CameraControl.OperationCanceledException) throw error
+                },
+            )
+        }, main)
     }
 
     override fun setZoom(ratio: Double, completion: Done) =

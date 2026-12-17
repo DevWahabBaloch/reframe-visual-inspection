@@ -24,6 +24,7 @@ import android.os.HandlerThread
 import android.util.Size
 import android.view.Surface
 import io.flutter.view.TextureRegistry
+import kotlin.math.abs
 
 /**
  * Advanced backend that drives the camera2 pipeline directly: its own threads,
@@ -64,7 +65,8 @@ internal class Camera2Engine(
     init {
         val map = info.characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?: throw cameraError("unsupported", "No stream configuration")
-        fun Size.isFourByThree() = width * 3 == height * 4
+        // Full sensor modes are often slightly off 4:3, e.g. 4080x3072.
+        fun Size.isFourByThree() = abs(width * 3.0 / (height * 4.0) - 1) < 0.01
         fun Size.area() = width.toLong() * height
         fun pick(sizes: Array<Size>, maxWidth: Int): Size =
             sizes.filter { it.isFourByThree() && it.width <= maxWidth }.maxByOrNull { it.area() }

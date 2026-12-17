@@ -1,6 +1,7 @@
 # Benchmarks
 
-No physical-device benchmark has been run.
+Pixel 8, debug build: frame analysis read 1.1–2.2 ms in single on-screen observations. No
+statistical or release-build benchmark has been run.
 
 Single observations from a debug build on a headless Android 15 arm64 emulator (read off the
 on-screen diagnostics, not a statistical benchmark): frame analysis 308–404 µs.

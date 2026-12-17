@@ -1,6 +1,6 @@
 # Project status — 2026-12-17
 
-**Milestone:** 1, native camera SDK. Code complete, **not verified on physical devices**.
+**Milestone:** 1, native camera SDK. Android verified in part on a Pixel 8; **iOS not verified**.
 
 ## Results (actual)
 | Check | Result |
@@ -9,24 +9,25 @@
 | Dart tests | 16 pass |
 | Android debug and release APK | build |
 | Android emulator, CameraX and Camera2 | preview, manual and auto capture pass |
+| Pixel 8, `scripts/android_smoke.py` | 8 of 8 capture checks pass |
 | iOS simulator debug build | builds; app reports `no_camera` |
 | iOS device release compile, unsigned | builds |
 
 ## Checklist
 Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
-"Tested" means automated or emulator; "Verified" needs a physical device. Nothing is Verified.
+"Tested" means automated or emulator; "Verified" needs a physical device.
 
 | Requirement | Status |
 | --- | --- |
 | Pigeon contract | Tested |
-| CameraX preview, capture, lifecycle resume | Tested |
-| Camera2 preview, capture, lifecycle resume | Tested |
+| CameraX preview, capture, lifecycle resume | Verified (Pixel 8 only) |
+| Camera2 preview, capture, lifecycle resume | Verified (Pixel 8 only) |
 | AVFoundation preview, capture, lifecycle | Implemented (Blocked: needs iPhone) |
 | Permissions | Implemented |
 | Capability discovery | Implemented |
 | Zoom, torch, flash, focus, exposure offset | Implemented |
 | Exposure/WB lock, manual ISO, shutter, focus | Implemented |
-| Camera switching (front/back) | Implemented |
+| Camera switching (front/back) | Verified (Pixel 8 only) |
 | RAW capture | Not started |
 | Sensor metadata | In progress (gyro magnitude only) |
 | Blur, exposure, motion analysis | Tested |
@@ -55,6 +56,8 @@ CameraX 1.7.0 (camera-core, camera-camera2, camera-lifecycle); pigeon 27.3.0 (de
 
 ## Bugs
 - Fixed: manual capture switched auto capture from disabled to completed (regression test added).
+- Fixed (found on Pixel 8): CameraX zoom slider raised cancellation errors.
+- Fixed (found on Pixel 8): Camera2 captured 4032x3024 instead of 4080x3072.
 
 ## Commands
 `flutter create`, `dart run pigeon`, `./scripts/check.sh`, `flutter build apk`,
@@ -65,13 +68,12 @@ Device testing on 2026-12-17 did not start:
 1. iPhone: Personal Team selected in Xcode, but no provisioning profile is created. Confirm
    that Apple ID is signed in under Xcode > Settings > Apple Accounts. A second saved
    account is rejected at login.
-2. Pixel 8: seen on USB, but adb reports it `offline`. Re-toggle USB debugging and accept
-   the prompt, or restart the adb server.
+2. Pixel 8: resolved by restarting the adb server.
 3. Mount `PencilLive` or repoint the Xcode module cache (affects iOS runs on this Mac).
 4. Free disk space.
 
 The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be committed.
 
 ## Next actions
-1. Run the example on both phones; record results in DEVICE_COMPATIBILITY.md.
+1. Run the example on an iPhone; record results in DEVICE_COMPATIBILITY.md.
 2. Decide the iOS OpenCV source (ADR 0003) and build phase 4.

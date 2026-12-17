@@ -61,10 +61,16 @@ CameraX 1.7.0 (camera-core, camera-camera2, camera-lifecycle); pigeon 27.3.0 (de
 `./scripts/build_ios.sh`.
 
 ## Needs the owner
-1. Unlock the connected Android phone and allow USB debugging.
-2. Set a valid iOS signing team in Xcode.
+Device testing on 2026-12-17 did not start:
+1. iPhone: Personal Team selected in Xcode, but no provisioning profile is created. Confirm
+   that Apple ID is signed in under Xcode > Settings > Apple Accounts. A second saved
+   account is rejected at login.
+2. Pixel 8: seen on USB, but adb reports it `offline`. Re-toggle USB debugging and accept
+   the prompt, or restart the adb server.
 3. Mount `PencilLive` or repoint the Xcode module cache (affects iOS runs on this Mac).
-4. Free disk space: it fell to about 11 GB during builds.
+4. Free disk space.
+
+The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be committed.
 
 ## Next actions
 1. Run the example on both phones; record results in DEVICE_COMPATIBILITY.md.

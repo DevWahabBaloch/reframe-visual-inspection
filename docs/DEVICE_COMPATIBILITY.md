@@ -15,3 +15,10 @@ reached "Aligned" against a just-taken reference; zooming in gave "Move farther 
 zooming out "Move closer"; auto capture held back while misaligned and took one photo when
 aligned. Still-phone residuals were up to about 2 % offset and 2 % size. Not tested: iPhone,
 deliberate movement in each direction, changed lighting, returning later to the same subject.
+
+## iPhone 16 Pro Max, iOS 26.5 (2026-12-17)
+Manual checks run and reported as all passing by the owner (not observed or measured by the
+assistant): live upright preview, shutter, auto capture, "Aligned" against a just-taken
+reference, movement instructions (sideways, tilt, twist, closer), zoom, torch, camera switch,
+background and resume. Rear camera for alignment. Not covered: photo metadata, flash,
+tap-to-focus, exposure, manual controls, timings, release build.

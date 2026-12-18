@@ -20,3 +20,19 @@ accepted. All thresholds are uncalibrated and nothing has been measured on real 
 Limits: a similarity transform does not model perspective, so there is no guidance for
 walking around an object, and large viewpoint changes on 3-D subjects will be rejected or
 misread. Rear camera and portrait only. AKAZE and homography have not been compared.
+
+## Change detection
+`reframe_change.cpp`: aligns the new photo to the reference (ORB on contrast-normalised
+images; homography if it has clearly more support than a similarity), then compares the two
+in Lab. Lightness is compared after removing its slow variation, so exposure changes, soft
+shadows and gradients do not count; colour is compared after matching each photo's average.
+The threshold comes from each photo pair's own noise (median plus 6 MAD, with a floor). Small
+regions are dropped and the rest are returned as boxes plus a tinted overlay. Suggestions only.
+
+Host tests on **synthetic** images: an added mark is found within 6 % of its position, also
+with the second photo a little off; a +35 brightness change and a 45 % shadow gradient give 0 %
+change; an unrelated scene is refused. On iPhone 16 Pro Max: 72-110 ms per pair.
+
+Limits: reflections, wet surfaces, dirt, moving shadows and parts that differ in 3-D (doors,
+mirrors, people) will be marked. Real damage with low contrast can be missed. Thresholds are
+uncalibrated against real vehicle photos. The first regions are boxes, not damage classes.

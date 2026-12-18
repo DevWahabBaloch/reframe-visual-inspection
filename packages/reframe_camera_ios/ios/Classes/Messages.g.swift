@@ -216,6 +216,12 @@ enum AlignmentStatus: Int, CaseIterable {
   case notRecognised = 3
 }
 
+enum ChangeStatus: Int, CaseIterable {
+  case ok = 0
+  case notAligned = 1
+  case unreadable = 2
+}
+
 /// Generated class from Pigeon that represents data sent in messages.
 struct CameraDescription: Hashable, CustomStringConvertible {
   var id: String
@@ -642,6 +648,141 @@ struct AlignmentReading: Hashable, CustomStringConvertible {
   }
 }
 
+/// An area where a new photo differs from the reference, as fractions (0..1)
+/// of the reference photo.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct ChangeRegion: Hashable, CustomStringConvertible {
+  var x: Double
+  var y: Double
+  var width: Double
+  var height: Double
+  /// Share of the compared area, in percent.
+  var areaPercent: Double
+  /// 0..1; how different the area looks.
+  var strength: Double
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> ChangeRegion? {
+    let x = pigeonVar_list[0] as! Double
+    let y = pigeonVar_list[1] as! Double
+    let width = pigeonVar_list[2] as! Double
+    let height = pigeonVar_list[3] as! Double
+    let areaPercent = pigeonVar_list[4] as! Double
+    let strength = pigeonVar_list[5] as! Double
+
+    return ChangeRegion(
+      x: x,
+      y: y,
+      width: width,
+      height: height,
+      areaPercent: areaPercent,
+      strength: strength
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      x,
+      y,
+      width,
+      height,
+      areaPercent,
+      strength,
+    ]
+  }
+  static func == (lhs: ChangeRegion, rhs: ChangeRegion) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.x, rhs.x) && MessagesPigeonInternal.deepEquals(lhs.y, rhs.y) && MessagesPigeonInternal.deepEquals(lhs.width, rhs.width) && MessagesPigeonInternal.deepEquals(lhs.height, rhs.height) && MessagesPigeonInternal.deepEquals(lhs.areaPercent, rhs.areaPercent) && MessagesPigeonInternal.deepEquals(lhs.strength, rhs.strength)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("ChangeRegion")
+    MessagesPigeonInternal.deepHash(value: x, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: y, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: width, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: height, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: areaPercent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: strength, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "ChangeRegion(x: \(String(describing: x)), y: \(String(describing: y)), width: \(String(describing: width)), height: \(String(describing: height)), areaPercent: \(String(describing: areaPercent)), strength: \(String(describing: strength)))"
+  }
+}
+
+/// Where a photo differs from a reference photo of the same view. These are
+/// suggestions for a person to review, never a finding of damage.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct ChangeReading: Hashable, CustomStringConvertible {
+  var status: ChangeStatus
+  var inliers: Int64
+  var comparedPercent: Double
+  var changedPercent: Double
+  /// Largest first.
+  var regions: [ChangeRegion]
+  var processingMillis: Int64
+  /// PNG, same size as the reference, tinted where the photos differ.
+  var overlayPath: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> ChangeReading? {
+    let status = pigeonVar_list[0] as! ChangeStatus
+    let inliers = pigeonVar_list[1] as! Int64
+    let comparedPercent = pigeonVar_list[2] as! Double
+    let changedPercent = pigeonVar_list[3] as! Double
+    let regions = pigeonVar_list[4] as! [ChangeRegion]
+    let processingMillis = pigeonVar_list[5] as! Int64
+    let overlayPath: String? = nilOrValue(pigeonVar_list[6])
+
+    return ChangeReading(
+      status: status,
+      inliers: inliers,
+      comparedPercent: comparedPercent,
+      changedPercent: changedPercent,
+      regions: regions,
+      processingMillis: processingMillis,
+      overlayPath: overlayPath
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      status,
+      inliers,
+      comparedPercent,
+      changedPercent,
+      regions,
+      processingMillis,
+      overlayPath,
+    ]
+  }
+  static func == (lhs: ChangeReading, rhs: ChangeReading) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.inliers, rhs.inliers) && MessagesPigeonInternal.deepEquals(lhs.comparedPercent, rhs.comparedPercent) && MessagesPigeonInternal.deepEquals(lhs.changedPercent, rhs.changedPercent) && MessagesPigeonInternal.deepEquals(lhs.regions, rhs.regions) && MessagesPigeonInternal.deepEquals(lhs.processingMillis, rhs.processingMillis) && MessagesPigeonInternal.deepEquals(lhs.overlayPath, rhs.overlayPath)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("ChangeReading")
+    MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inliers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: comparedPercent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: changedPercent, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: regions, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: processingMillis, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: overlayPath, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "ChangeReading(status: \(String(describing: status)), inliers: \(String(describing: inliers)), comparedPercent: \(String(describing: comparedPercent)), changedPercent: \(String(describing: changedPercent)), regions: \(String(describing: regions)), processingMillis: \(String(describing: processingMillis)), overlayPath: \(String(describing: overlayPath)))"
+  }
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -762,18 +903,28 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 133:
-      return CameraDescription.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return ChangeStatus(rawValue: enumResultAsInt)
+      }
+      return nil
     case 134:
-      return CameraConfiguration.fromList(self.readValue() as! [Any?])
+      return CameraDescription.fromList(self.readValue() as! [Any?])
     case 135:
-      return CameraSession.fromList(self.readValue() as! [Any?])
+      return CameraConfiguration.fromList(self.readValue() as! [Any?])
     case 136:
-      return CameraCapabilities.fromList(self.readValue() as! [Any?])
+      return CameraSession.fromList(self.readValue() as! [Any?])
     case 137:
-      return CaptureResult.fromList(self.readValue() as! [Any?])
+      return CameraCapabilities.fromList(self.readValue() as! [Any?])
     case 138:
-      return AlignmentReading.fromList(self.readValue() as! [Any?])
+      return CaptureResult.fromList(self.readValue() as! [Any?])
     case 139:
+      return AlignmentReading.fromList(self.readValue() as! [Any?])
+    case 140:
+      return ChangeRegion.fromList(self.readValue() as! [Any?])
+    case 141:
+      return ChangeReading.fromList(self.readValue() as! [Any?])
+    case 142:
       return FrameAnalysis.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -795,26 +946,35 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? AlignmentStatus {
       super.writeByte(132)
       super.writeValue(value.rawValue)
-    } else if let value = value as? CameraDescription {
+    } else if let value = value as? ChangeStatus {
       super.writeByte(133)
-      super.writeValue(value.toList())
-    } else if let value = value as? CameraConfiguration {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? CameraDescription {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? CameraSession {
+    } else if let value = value as? CameraConfiguration {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? CameraCapabilities {
+    } else if let value = value as? CameraSession {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? CaptureResult {
+    } else if let value = value as? CameraCapabilities {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? AlignmentReading {
+    } else if let value = value as? CaptureResult {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? FrameAnalysis {
+    } else if let value = value as? AlignmentReading {
       super.writeByte(139)
+      super.writeValue(value.toList())
+    } else if let value = value as? ChangeRegion {
+      super.writeByte(140)
+      super.writeValue(value.toList())
+    } else if let value = value as? ChangeReading {
+      super.writeByte(141)
+      super.writeValue(value.toList())
+    } else if let value = value as? FrameAnalysis {
+      super.writeByte(142)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -860,6 +1020,9 @@ protocol CameraHostApi {
   /// returns its feature count. Fails with `reference_unusable`.
   func setReference(path: String, completion: @escaping (Result<Int64, Error>) -> Void)
   func clearReference() throws
+  /// Compares two photos on disk; needs no camera session. Fails with
+  /// `unreadable_photo` when a file cannot be decoded.
+  func compareChange(referencePath: String, currentPath: String, overlayPath: String?, completion: @escaping (Result<ChangeReading, Error>) -> Void)
   func dispose(completion: @escaping (Result<Void, Error>) -> Void)
 }
 
@@ -1129,6 +1292,27 @@ class CameraHostApiSetup {
       }
     } else {
       clearReferenceChannel.setMessageHandler(nil)
+    }
+    /// Compares two photos on disk; needs no camera session. Fails with
+    /// `unreadable_photo` when a file cannot be decoded.
+    let compareChangeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.compareChange\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      compareChangeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let referencePathArg = args[0] as! String
+        let currentPathArg = args[1] as! String
+        let overlayPathArg: String? = nilOrValue(args[2])
+        api.compareChange(referencePath: referencePathArg, currentPath: currentPathArg, overlayPath: overlayPathArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      compareChangeChannel.setMessageHandler(nil)
     }
     let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

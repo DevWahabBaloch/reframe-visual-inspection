@@ -11,6 +11,12 @@ internal object NativeAlign {
         System.loadLibrary("reframe_camera")
     }
 
+    external fun change(
+        reference: ByteArray, referenceWidth: Int, referenceHeight: Int,
+        current: ByteArray, currentWidth: Int, currentHeight: Int,
+        header: DoubleArray, regions: FloatArray, maxRegions: Int, overlay: ByteArray?,
+    ): Boolean
+
     external fun create(): Long
     external fun clear(handle: Long)
     external fun setReference(handle: Long, gray: ByteArray, width: Int, height: Int): Int

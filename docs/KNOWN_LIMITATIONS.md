@@ -14,3 +14,19 @@
 - iOS uses the wide-angle camera only; RAW is not supported on either platform.
 - Captured photos stay in app storage until the host app deletes them.
 - Android process-death and permission revocation have not been exercised.
+
+## Inspection app
+- Never used on a real vehicle. The comparison was only tested on drawn images; its false-alarm
+  and miss rates on real photos are unknown.
+- Times come from the phone's clock. A signature proves the record is unchanged since the
+  device signed it; it does not prove when or where the photos were taken, and whoever has the
+  phone can make a new inspection. It is not a legal evidence guarantee.
+- Photos are not stripped of or checked for location data; the report does not include GPS.
+- Everything lives on the phone. No backup, sync or multi-user access; deleting the app deletes
+  the data. Reports must be shared out to survive.
+- PDF text is limited to Latin-1 characters (others print as ?). English only.
+- A PDF cannot be viewed in the app; it opens through the system share sheet.
+- Android: builds (debug and release; arm64 release 48 MB) but has not run on a phone since
+  change detection and the app were added. The Android Keystore path is untested.
+- No subscriptions, accounts, crash reporting or analytics, by design. Support and legal
+  texts are drafts.

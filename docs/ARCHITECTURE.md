@@ -29,7 +29,14 @@ never compete for the device.
 CameraX `KEEP_ONLY_LATEST`; Camera2 `acquireLatestImage`; AVFoundation
 `alwaysDiscardsLateVideoFrames`. No queue can grow.
 
-## App layer (planned)
-Clean Architecture with BLoC, feature-first. Not built yet.
+## App layer (`apps/reframe_inspect`)
+Plain Flutter with a small service layer, no state-management package:
+- `data/store.dart`: SQLite (sqflite) plus files. Assets, views, baselines, inspections,
+  photos, findings. Completed inspections are immutable.
+- `data/evidence.dart`: SHA-256 per photo; an Ed25519 signature over a canonical JSON manifest;
+  the key is created on first use and kept in the Keychain / Keystore.
+- `data/report.dart`: the PDF; `data/report_service.dart` ties it to the store.
+- `ui/`: screens. The camera screen is reused from the SDK example's design.
+The SDK stays subject-neutral; the app is where vehicles/equipment inspection lives.
 
 Decisions: [ADR index](adr/).

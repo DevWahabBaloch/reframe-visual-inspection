@@ -36,17 +36,17 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
 | Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: fresh reference aligns; simulated directions match |
-| Change detection and visualisations | Not started |
-| Evidence hashing, signing, export | Not started |
-| Assets, inspections, local database | Not started |
-| Comparison review and annotations | Not started |
-| PDF reports | Not started |
-| Design system, onboarding, all app screens | Not started |
-| Accessibility and localisation | Not started |
-| Accounts, sync, backend | Not started |
-| Subscriptions | Not started |
-| Security threat model, privacy policy | Not started |
-| Native and integration tests | Not started |
+| Change detection and visualisations | Core tested on synthetic images; runs on iPhone 16 Pro Max (found a drawn mark, ignored exposure and shadow changes, refused an unrelated view); Android builds, not run on a phone; no real vehicle |
+| Evidence hashing, signing, export | Tested; Keychain key and tamper detection verified on iPhone 16 Pro Max; Android Keystore not run |
+| Assets, inspections, local database | Tested (11 store tests); database round trip verified on iPhone 16 Pro Max |
+| Comparison review and annotations | Tested with a stand-in camera (confirm, dismiss, manual marks, notes); not used by a person on a phone |
+| PDF reports | Tested (page structure, unreadable photo, unverified evidence); a 208 KB report was produced on iPhone 16 Pro Max; the PDF has not been looked at on a phone |
+| Design system, onboarding, all app screens | Implemented; screens tested on the Mac with a stand-in camera; not reviewed by the owner on a phone |
+| Accessibility and localisation | Partly: semantic labels on key controls, text scales with the system; English only, no screen-reader pass, PDF text limited to Latin-1 |
+| Accounts, sync, backend | Not built, by design (offline-first); owner decision |
+| Subscriptions | Not built; needs owner decisions on pricing and store accounts |
+| Security threat model, privacy policy | Draft in docs/SECURITY_AND_PRIVACY.md; needs legal review |
+| Native and integration tests | Implemented: host C++ tests, 3 Dart packages, on-device tests for alignment and the inspection pipeline |
 | CI workflow | Implemented (never run; no remote) |
 | Market research | In progress |
 | Publication | Not started (needs owner approval) |

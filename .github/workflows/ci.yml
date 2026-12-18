@@ -20,6 +20,8 @@ jobs:
         with: { flutter-version: '3.41.9', channel: stable }
       - run: flutter build apk --release
         working-directory: packages/reframe_camera/example
+      - run: flutter build apk --release --split-per-abi
+        working-directory: apps/reframe_inspect
   ios:
     runs-on: macos-latest
     steps:

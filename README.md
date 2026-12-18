@@ -6,14 +6,17 @@
 
 - **ReFrame Camera SDK** (`packages/`): a Flutter camera plugin written directly on CameraX,
   Camera2 (Kotlin) and AVFoundation (Swift), with a shared C++ frame analyser.
-- **ReFrame AI** (`apps/`): an inspection app built on the SDK. Not started.
+- **Reframe** (`apps/reframe_inspect`): an offline inspection app built on the SDK: assets,
+  baseline photos, guided re-shoots, suggested changes you confirm or dismiss, signed
+  evidence and a PDF report.
 
 ## What works today
 
 Native preview, photo capture, camera switching, zoom/torch/flash/focus/exposure APIs,
 per-frame sharpness, exposure and motion measurements, and stability-based auto capture.
-Reference-image alignment is in early testing on one Android phone. Change detection is
-**not implemented**.
+Reference-image alignment and change detection run on a Pixel 8 and an iPhone 16 Pro Max in
+tests with drawn images. The inspection app is built and tested on those images; no real
+vehicle has been inspected with it yet. See [release checklist](docs/RELEASE_CHECKLIST.md).
 
 Before building, fetch OpenCV: `./scripts/fetch_opencv.sh ios` for iOS and
 `./scripts/fetch_opencv.sh host` for the C++ tests. Android downloads it through Gradle.

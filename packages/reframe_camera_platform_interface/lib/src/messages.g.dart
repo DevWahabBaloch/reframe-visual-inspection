@@ -135,6 +135,12 @@ enum AlignmentStatus {
   notRecognised,
 }
 
+enum ChangeStatus {
+  ok,
+  notAligned,
+  unreadable,
+}
+
 class CameraDescription {
   CameraDescription({
     required this.id,
@@ -619,6 +625,159 @@ class AlignmentReading {
   }
 }
 
+/// An area where a new photo differs from the reference, as fractions (0..1)
+/// of the reference photo.
+class ChangeRegion {
+  ChangeRegion({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.areaPercent,
+    required this.strength,
+  });
+
+  double x;
+
+  double y;
+
+  double width;
+
+  double height;
+
+  /// Share of the compared area, in percent.
+  double areaPercent;
+
+  /// 0..1; how different the area looks.
+  double strength;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      x,
+      y,
+      width,
+      height,
+      areaPercent,
+      strength,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static ChangeRegion decode(Object result) {
+    result as List<Object?>;
+    return ChangeRegion(
+      x: result[0]! as double,
+      y: result[1]! as double,
+      width: result[2]! as double,
+      height: result[3]! as double,
+      areaPercent: result[4]! as double,
+      strength: result[5]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ChangeRegion || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(x, other.x) && _deepEquals(y, other.y) && _deepEquals(width, other.width) && _deepEquals(height, other.height) && _deepEquals(areaPercent, other.areaPercent) && _deepEquals(strength, other.strength);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ChangeRegion(x: $x, y: $y, width: $width, height: $height, areaPercent: $areaPercent, strength: $strength)';
+  }
+}
+
+/// Where a photo differs from a reference photo of the same view. These are
+/// suggestions for a person to review, never a finding of damage.
+class ChangeReading {
+  ChangeReading({
+    required this.status,
+    required this.inliers,
+    required this.comparedPercent,
+    required this.changedPercent,
+    required this.regions,
+    required this.processingMillis,
+    this.overlayPath,
+  });
+
+  ChangeStatus status;
+
+  int inliers;
+
+  double comparedPercent;
+
+  double changedPercent;
+
+  /// Largest first.
+  List<ChangeRegion> regions;
+
+  int processingMillis;
+
+  /// PNG, same size as the reference, tinted where the photos differ.
+  String? overlayPath;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      status,
+      inliers,
+      comparedPercent,
+      changedPercent,
+      regions,
+      processingMillis,
+      overlayPath,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static ChangeReading decode(Object result) {
+    result as List<Object?>;
+    return ChangeReading(
+      status: result[0]! as ChangeStatus,
+      inliers: result[1]! as int,
+      comparedPercent: result[2]! as double,
+      changedPercent: result[3]! as double,
+      regions: (result[4]! as List<Object?>).cast<ChangeRegion>(),
+      processingMillis: result[5]! as int,
+      overlayPath: result[6] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ChangeReading || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(status, other.status) && _deepEquals(inliers, other.inliers) && _deepEquals(comparedPercent, other.comparedPercent) && _deepEquals(changedPercent, other.changedPercent) && _deepEquals(regions, other.regions) && _deepEquals(processingMillis, other.processingMillis) && _deepEquals(overlayPath, other.overlayPath);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ChangeReading(status: $status, inliers: $inliers, comparedPercent: $comparedPercent, changedPercent: $changedPercent, regions: $regions, processingMillis: $processingMillis, overlayPath: $overlayPath)';
+  }
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -740,26 +899,35 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is AlignmentStatus) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is CameraDescription) {
+    }    else if (value is ChangeStatus) {
       buffer.putUint8(133);
-      writeValue(buffer, value.encode());
-    }    else if (value is CameraConfiguration) {
+      writeValue(buffer, value.index);
+    }    else if (value is CameraDescription) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is CameraSession) {
+    }    else if (value is CameraConfiguration) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is CameraCapabilities) {
+    }    else if (value is CameraSession) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is CaptureResult) {
+    }    else if (value is CameraCapabilities) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is AlignmentReading) {
+    }    else if (value is CaptureResult) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is FrameAnalysis) {
+    }    else if (value is AlignmentReading) {
       buffer.putUint8(139);
+      writeValue(buffer, value.encode());
+    }    else if (value is ChangeRegion) {
+      buffer.putUint8(140);
+      writeValue(buffer, value.encode());
+    }    else if (value is ChangeReading) {
+      buffer.putUint8(141);
+      writeValue(buffer, value.encode());
+    }    else if (value is FrameAnalysis) {
+      buffer.putUint8(142);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -782,18 +950,25 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : AlignmentStatus.values[value];
       case 133:
-        return CameraDescription.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : ChangeStatus.values[value];
       case 134:
-        return CameraConfiguration.decode(readValue(buffer)!);
+        return CameraDescription.decode(readValue(buffer)!);
       case 135:
-        return CameraSession.decode(readValue(buffer)!);
+        return CameraConfiguration.decode(readValue(buffer)!);
       case 136:
-        return CameraCapabilities.decode(readValue(buffer)!);
+        return CameraSession.decode(readValue(buffer)!);
       case 137:
-        return CaptureResult.decode(readValue(buffer)!);
+        return CameraCapabilities.decode(readValue(buffer)!);
       case 138:
-        return AlignmentReading.decode(readValue(buffer)!);
+        return CaptureResult.decode(readValue(buffer)!);
       case 139:
+        return AlignmentReading.decode(readValue(buffer)!);
+      case 140:
+        return ChangeRegion.decode(readValue(buffer)!);
+      case 141:
+        return ChangeReading.decode(readValue(buffer)!);
+      case 142:
         return FrameAnalysis.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1111,6 +1286,27 @@ class CameraHostApi {
         isNullValid: true,
     )
     ;
+  }
+
+  /// Compares two photos on disk; needs no camera session. Fails with
+  /// `unreadable_photo` when a file cannot be decoded.
+  Future<ChangeReading> compareChange(String referencePath, String currentPath, String? overlayPath) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.compareChange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[referencePath, currentPath, overlayPath]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as ChangeReading;
   }
 
   Future<void> dispose() async {

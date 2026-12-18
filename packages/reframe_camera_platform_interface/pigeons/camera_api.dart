@@ -161,6 +161,56 @@ class AlignmentReading {
   int processingMicros;
 }
 
+enum ChangeStatus { ok, notAligned, unreadable }
+
+/// An area where a new photo differs from the reference, as fractions (0..1)
+/// of the reference photo.
+class ChangeRegion {
+  ChangeRegion({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.areaPercent,
+    required this.strength,
+  });
+  double x;
+  double y;
+  double width;
+  double height;
+
+  /// Share of the compared area, in percent.
+  double areaPercent;
+
+  /// 0..1; how different the area looks.
+  double strength;
+}
+
+/// Where a photo differs from a reference photo of the same view. These are
+/// suggestions for a person to review, never a finding of damage.
+class ChangeReading {
+  ChangeReading({
+    required this.status,
+    required this.inliers,
+    required this.comparedPercent,
+    required this.changedPercent,
+    required this.regions,
+    required this.processingMillis,
+    this.overlayPath,
+  });
+  ChangeStatus status;
+  int inliers;
+  double comparedPercent;
+  double changedPercent;
+
+  /// Largest first.
+  List<ChangeRegion> regions;
+  int processingMillis;
+
+  /// PNG, same size as the reference, tinted where the photos differ.
+  String? overlayPath;
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -249,6 +299,15 @@ abstract class CameraHostApi {
   int setReference(String path);
 
   void clearReference();
+
+  /// Compares two photos on disk; needs no camera session. Fails with
+  /// `unreadable_photo` when a file cannot be decoded.
+  @async
+  ChangeReading compareChange(
+    String referencePath,
+    String currentPath,
+    String? overlayPath,
+  );
 
   @async
   void dispose();

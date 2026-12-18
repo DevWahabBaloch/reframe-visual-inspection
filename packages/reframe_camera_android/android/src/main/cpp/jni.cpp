@@ -1,6 +1,9 @@
 #include <jni.h>
 
+#include <vector>
+
 #include "reframe_align.h"
+#include "reframe_change.h"
 #include "reframe_metrics.h"
 
 extern "C" {
@@ -80,6 +83,50 @@ JNIEXPORT jboolean JNICALL Java_dev_reframe_camera_NativeAlign_align(
                              static_cast<jdouble>(a.matches),
                              static_cast<jdouble>(a.inliers)};
   env->SetDoubleArrayRegion(result, 0, 8, values);
+  return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL Java_dev_reframe_camera_NativeAlign_change(
+    JNIEnv* env, jobject, jbyteArray ref, jint ref_width, jint ref_height,
+    jbyteArray cur, jint cur_width, jint cur_height, jdoubleArray header,
+    jfloatArray regions, jint max_regions, jbyteArray overlay) {
+  const jlong ref_bytes = static_cast<jlong>(ref_width) * ref_height * 4;
+  const jlong cur_bytes = static_cast<jlong>(cur_width) * cur_height * 4;
+  if (max_regions < 0 || env->GetArrayLength(ref) < ref_bytes ||
+      env->GetArrayLength(cur) < cur_bytes || env->GetArrayLength(header) < 5 ||
+      env->GetArrayLength(regions) < max_regions * 6 ||
+      (overlay != nullptr && env->GetArrayLength(overlay) < ref_bytes)) {
+    return JNI_FALSE;
+  }
+  jbyte* r = env->GetByteArrayElements(ref, nullptr);
+  jbyte* c = env->GetByteArrayElements(cur, nullptr);
+  jbyte* o = overlay != nullptr ? env->GetByteArrayElements(overlay, nullptr)
+                                : nullptr;
+  std::vector<rf_change_region> found(static_cast<size_t>(max_regions) + 1);
+  rf_change result;
+  const int ok = rf_change_compare(
+      reinterpret_cast<const uint8_t*>(r), ref_width, ref_height, ref_width * 4,
+      reinterpret_cast<const uint8_t*>(c), cur_width, cur_height, cur_width * 4,
+      &result, found.data(), max_regions, reinterpret_cast<uint8_t*>(o));
+  env->ReleaseByteArrayElements(ref, r, JNI_ABORT);
+  env->ReleaseByteArrayElements(cur, c, JNI_ABORT);
+  if (o != nullptr) env->ReleaseByteArrayElements(overlay, o, 0);
+  if (!ok) return JNI_FALSE;
+  const jdouble head[5] = {static_cast<jdouble>(result.status),
+                           static_cast<jdouble>(result.inliers),
+                           result.compared_percent, result.changed_percent,
+                           static_cast<jdouble>(result.region_count)};
+  env->SetDoubleArrayRegion(header, 0, 5, head);
+  std::vector<jfloat> flat;
+  for (int i = 0; i < result.region_count; ++i) {
+    const rf_change_region& g = found[static_cast<size_t>(i)];
+    flat.insert(flat.end(),
+                {g.x, g.y, g.width, g.height, g.area_percent, g.strength});
+  }
+  if (!flat.empty()) {
+    env->SetFloatArrayRegion(regions, 0, static_cast<jsize>(flat.size()),
+                             flat.data());
+  }
   return JNI_TRUE;
 }
 

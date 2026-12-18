@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Added: change detection in the C++ core and `ReframeVision.compareChange` (Android, iOS).
+- Added: `apps/reframe_inspect`: assets, baselines, guided inspections, suggested-change review,
+  signed evidence, PDF report, onboarding, settings.
+- Added: docs for security/privacy (draft) and a release checklist.
 - CameraX, Camera2 and AVFoundation engines behind one Pigeon contract.
 - C++ luma metrics (sharpness, exposure, contrast, frame difference) with sanitizer tests.
 - Quality assessment and auto-capture state machine.

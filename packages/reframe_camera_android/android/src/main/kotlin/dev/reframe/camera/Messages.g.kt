@@ -249,6 +249,18 @@ enum class AlignmentStatus(val raw: Int) {
   }
 }
 
+enum class ChangeStatus(val raw: Int) {
+  OK(0),
+  NOT_ALIGNED(1),
+  UNREADABLE(2);
+
+  companion object {
+    fun ofRaw(raw: Int): ChangeStatus? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class CameraDescription (
   val id: String,
@@ -651,6 +663,138 @@ data class AlignmentReading (
 }
 
 /**
+ * An area where a new photo differs from the reference, as fractions (0..1)
+ * of the reference photo.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ChangeRegion (
+  val x: Double,
+  val y: Double,
+  val width: Double,
+  val height: Double,
+  /** Share of the compared area, in percent. */
+  val areaPercent: Double,
+  /** 0..1; how different the area looks. */
+  val strength: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ChangeRegion {
+      val x = pigeonVar_list[0] as Double
+      val y = pigeonVar_list[1] as Double
+      val width = pigeonVar_list[2] as Double
+      val height = pigeonVar_list[3] as Double
+      val areaPercent = pigeonVar_list[4] as Double
+      val strength = pigeonVar_list[5] as Double
+      return ChangeRegion(x, y, width, height, areaPercent, strength)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      x,
+      y,
+      width,
+      height,
+      areaPercent,
+      strength,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ChangeRegion
+    return MessagesPigeonUtils.deepEquals(this.x, other.x) && MessagesPigeonUtils.deepEquals(this.y, other.y) && MessagesPigeonUtils.deepEquals(this.width, other.width) && MessagesPigeonUtils.deepEquals(this.height, other.height) && MessagesPigeonUtils.deepEquals(this.areaPercent, other.areaPercent) && MessagesPigeonUtils.deepEquals(this.strength, other.strength)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.x)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.y)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.width)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.height)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.areaPercent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.strength)
+    return result
+  }
+  override fun toString(): String {
+    return "ChangeRegion(x=$x, y=$y, width=$width, height=$height, areaPercent=$areaPercent, strength=$strength)"
+  }
+}
+
+/**
+ * Where a photo differs from a reference photo of the same view. These are
+ * suggestions for a person to review, never a finding of damage.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ChangeReading (
+  val status: ChangeStatus,
+  val inliers: Long,
+  val comparedPercent: Double,
+  val changedPercent: Double,
+  /** Largest first. */
+  val regions: List<ChangeRegion>,
+  val processingMillis: Long,
+  /** PNG, same size as the reference, tinted where the photos differ. */
+  val overlayPath: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ChangeReading {
+      val status = pigeonVar_list[0] as ChangeStatus
+      val inliers = pigeonVar_list[1] as Long
+      val comparedPercent = pigeonVar_list[2] as Double
+      val changedPercent = pigeonVar_list[3] as Double
+      val regions = pigeonVar_list[4] as List<ChangeRegion>
+      val processingMillis = pigeonVar_list[5] as Long
+      val overlayPath = pigeonVar_list[6] as String?
+      return ChangeReading(status, inliers, comparedPercent, changedPercent, regions, processingMillis, overlayPath)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      status,
+      inliers,
+      comparedPercent,
+      changedPercent,
+      regions,
+      processingMillis,
+      overlayPath,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ChangeReading
+    return MessagesPigeonUtils.deepEquals(this.status, other.status) && MessagesPigeonUtils.deepEquals(this.inliers, other.inliers) && MessagesPigeonUtils.deepEquals(this.comparedPercent, other.comparedPercent) && MessagesPigeonUtils.deepEquals(this.changedPercent, other.changedPercent) && MessagesPigeonUtils.deepEquals(this.regions, other.regions) && MessagesPigeonUtils.deepEquals(this.processingMillis, other.processingMillis) && MessagesPigeonUtils.deepEquals(this.overlayPath, other.overlayPath)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.status)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inliers)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.comparedPercent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.changedPercent)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.regions)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.processingMillis)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.overlayPath)
+    return result
+  }
+  override fun toString(): String {
+    return "ChangeReading(status=$status, inliers=$inliers, comparedPercent=$comparedPercent, changedPercent=$changedPercent, regions=$regions, processingMillis=$processingMillis, overlayPath=$overlayPath)"
+  }
+}
+
+/**
  * Lightweight per-frame measurements. Raw frames never cross into Dart.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -759,36 +903,51 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         }
       }
       133.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          CameraDescription.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          ChangeStatus.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraConfiguration.fromList(it)
+          CameraDescription.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraSession.fromList(it)
+          CameraConfiguration.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraCapabilities.fromList(it)
+          CameraSession.fromList(it)
         }
       }
       137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CaptureResult.fromList(it)
+          CameraCapabilities.fromList(it)
         }
       }
       138.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AlignmentReading.fromList(it)
+          CaptureResult.fromList(it)
         }
       }
       139.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          AlignmentReading.fromList(it)
+        }
+      }
+      140.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          ChangeRegion.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          ChangeReading.fromList(it)
+        }
+      }
+      142.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           FrameAnalysis.fromList(it)
         }
@@ -814,32 +973,44 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is CameraDescription -> {
+      is ChangeStatus -> {
         stream.write(133)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is CameraConfiguration -> {
+      is CameraDescription -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is CameraSession -> {
+      is CameraConfiguration -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is CameraCapabilities -> {
+      is CameraSession -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is CaptureResult -> {
+      is CameraCapabilities -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is AlignmentReading -> {
+      is CaptureResult -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is FrameAnalysis -> {
+      is AlignmentReading -> {
         stream.write(139)
+        writeValue(stream, value.toList())
+      }
+      is ChangeRegion -> {
+        stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is ChangeReading -> {
+        stream.write(141)
+        writeValue(stream, value.toList())
+      }
+      is FrameAnalysis -> {
+        stream.write(142)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -873,6 +1044,11 @@ interface CameraHostApi {
    */
   fun setReference(path: String, callback: (Result<Long>) -> Unit)
   fun clearReference()
+  /**
+   * Compares two photos on disk; needs no camera session. Fails with
+   * `unreadable_photo` when a file cannot be decoded.
+   */
+  fun compareChange(referencePath: String, currentPath: String, overlayPath: String?, callback: (Result<ChangeReading>) -> Unit)
   fun dispose(callback: (Result<Unit>) -> Unit)
 
   companion object {
@@ -1173,6 +1349,28 @@ interface CameraHostApi {
               MessagesPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.compareChange$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val referencePathArg = args[0] as String
+            val currentPathArg = args[1] as String
+            val overlayPathArg = args[2] as String?
+            api.compareChange(referencePathArg, currentPathArg, overlayPathArg) { result: Result<ChangeReading> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
           }
         } else {
           channel.setMessageHandler(null)

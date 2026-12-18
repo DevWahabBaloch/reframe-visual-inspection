@@ -210,6 +210,21 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
     }
   }
 
+  func compareChange(
+    referencePath: String, currentPath: String, overlayPath: String?,
+    completion: @escaping (Result<ChangeReading, Error>) -> Void
+  ) {
+    loader.async {
+      let reading = Changes.compare(
+        reference: referencePath, current: currentPath, overlayPath: overlayPath)
+      DispatchQueue.main.async {
+        completion(
+          reading.map { .success($0) }
+            ?? .failure(cameraError("unreadable_photo", "A photo could not be read")))
+      }
+    }
+  }
+
   func clearReference() throws {
     aligner.clear()
   }

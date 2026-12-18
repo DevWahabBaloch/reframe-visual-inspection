@@ -1,13 +1,7 @@
 # Product requirements (summary)
 
-**Subject:** anything photographed repeatedly from the same place: equipment, rooms, vehicles,
-building sites, shelves, displays, a plant. The product does not assume a subject; nothing in
-the camera, alignment or comparison code is specific to one. Subject-specific features (for
-example damage labels) would be optional add-ons, not the core.
-**User:** anyone who needs to show what changed between two visits: inspectors, property and
-facility managers, rental and fleet operators, site supervisors, hobbyists. The first paying
-group is not chosen yet (see `research/product_validation.md`).
-**Problem:** comparable before/after evidence of a subject's condition.
+**User:** small vehicle rental operators, inspectors, car-share and small fleet operators.
+**Problem:** comparable before/after evidence of a vehicle's condition.
 **Core flow:** baseline photos per viewpoint → guided follow-up → aligned comparison →
 human review of suggested changes → PDF report.
 **Rules:** works offline; detections are suggestions only; no liability decisions; originals

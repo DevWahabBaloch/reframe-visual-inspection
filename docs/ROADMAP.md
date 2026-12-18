@@ -14,4 +14,4 @@
 | 9 | Optimization and testing | Not started |
 | 10 | Launch preparation | Not started |
 
-Gate: phase 6 does not start until alignment shows useful results on real subjects (at least two different kinds, such as a vehicle and a room).
+Gate: phase 6 does not start until alignment shows useful results on real vehicles.

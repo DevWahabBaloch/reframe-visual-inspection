@@ -158,6 +158,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_dep_matrix:
+    dependency: "direct dev"
+    description:
+      name: flutter_dep_matrix
+      sha256: "8ca00740e00f6d18066fe9894082b3565395916d02ffe1272b64dab066651372"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.2"
   flutter_driver:
     dependency: transitive
     description: flutter

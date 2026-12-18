@@ -8,6 +8,14 @@ Thresholds live in `QualityThresholds`. They are **uncalibrated**: sharpness dep
 on the scene (a plain white door scores low even when in focus). There is no post-capture
 quality check on the full-resolution photo yet.
 
+## Plant growth
+`reframe_growth.cpp`: aligns the new photo to the reference (ORB, RANSAC similarity), masks
+green material in both (excess green, Otsu threshold with a floor), compares areas inside the
+region both photos cover, and can draw a change picture (green: new, red: lost). Synthetic
+tests only: grown leaves read about +96 % against a true value from the same scene, dimmer
+light reads about 0 %, other places and plant-free scenes are refused. Real leaves, shadows,
+soil and flowers are untested. It measures coverage, not height or health.
+
 ## Alignment
 `reframe_align.cpp`: ORB (700 features, images scaled to 480 px on the long side), ratio test,
 RANSAC similarity transform (shift, scale, in-plane rotation). Results are rejected below 18

@@ -36,7 +36,7 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
 | Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: fresh reference aligns; simulated directions match |
-| Change detection and visualisations | Not started |
+| Change detection and visualisations | Plant growth core tested on synthetic images; not wired to apps |
 | Evidence hashing, signing, export | Not started |
 | Assets, inspections, local database | Not started |
 | Comparison review and annotations | Not started |
@@ -72,4 +72,5 @@ The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be com
 
 ## Next actions
 1. Test alignment with real movement, on a vehicle, hours apart.
-2. Check left/right, tilt and rotate on the Pixel; test alignment on a vehicle, hours apart.
+2. Test alignment on a real plant with a fixed object in frame, hours and days apart.
+3. See docs/PRODUCTION_PLAN.md.

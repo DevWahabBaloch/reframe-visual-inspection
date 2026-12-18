@@ -212,6 +212,28 @@ class ReframeCameraPlugin : FlutterPlugin, ActivityAware, CameraHostApi,
 
     override fun clearReference() = aligner.clear()
 
+    override fun compareGrowth(
+        referencePath: String,
+        currentPath: String,
+        changeImagePath: String?,
+        callback: (Result<GrowthReading>) -> Unit,
+    ) {
+        loader.execute {
+            val result = runCatching {
+                Growth.compare(referencePath, currentPath, changeImagePath)
+            }
+            main.post {
+                val reading = result.getOrNull()
+                callback(
+                    if (reading != null) Result.success(reading)
+                    else Result.failure(
+                        cameraError("unreadable_photo", "A photo could not be read"),
+                    ),
+                )
+            }
+        }
+    }
+
     override fun dispose(callback: (Result<Unit>) -> Unit) {
         release()
         callback(Result.success(Unit))

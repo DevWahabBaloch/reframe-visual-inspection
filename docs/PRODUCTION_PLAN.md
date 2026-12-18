@@ -17,8 +17,8 @@ early prototype; everything below the SDK is not started.
 | # | Work | Who | Status |
 | --- | --- | --- | --- |
 | A | Growth measurement in the C++ core | Claude | Done on synthetic images |
-| B | Wire growth to Android and iOS; show a change picture | Claude | Not started |
-| C | Plant library, saved references, photo timeline (offline database) | Claude | Not started |
+| B | Wire growth to Android and iOS; show a change picture | Claude | Done. Runs on iPhone 16 Pro Max (synthetic plants); Android builds, not run on a phone |
+| C | Plant library, saved references, photo timeline (offline database) | Claude | Done in `apps/reframe_plants`. Database tested on iPhone; screens tested with a stand-in camera; not yet used with a real plant |
 | D | Growth chart, notes, reminders, export (PDF, CSV) | Claude | Not started |
 | E | Onboarding, accessibility, languages, icon, name | Claude + owner | Not started |
 | F | Real-plant trial, threshold tuning, 8-phone test | Owner + Claude | Not started |

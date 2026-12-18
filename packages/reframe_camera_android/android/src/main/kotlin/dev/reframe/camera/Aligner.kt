@@ -14,6 +14,12 @@ internal object NativeAlign {
     external fun create(): Long
     external fun clear(handle: Long)
     external fun setReference(handle: Long, gray: ByteArray, width: Int, height: Int): Int
+    external fun growth(
+        reference: ByteArray, referenceWidth: Int, referenceHeight: Int,
+        current: ByteArray, currentWidth: Int, currentHeight: Int,
+        out: DoubleArray, change: ByteArray?,
+    ): Boolean
+
     external fun align(
         handle: Long, luma: ByteBuffer, width: Int, height: Int, rowStride: Int,
         rotationDegrees: Int, out: DoubleArray,

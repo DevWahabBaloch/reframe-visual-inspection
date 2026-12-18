@@ -161,6 +161,39 @@ class AlignmentReading {
   int processingMicros;
 }
 
+enum GrowthStatus { ok, notAligned, noPlant, unreadable }
+
+/// Plant material compared between a reference photo and a newer photo of the
+/// same place. Percentages are of the area both photos cover.
+class GrowthReading {
+  GrowthReading({
+    required this.status,
+    required this.referenceGreenPercent,
+    required this.currentGreenPercent,
+    required this.changePercent,
+    required this.newPercent,
+    required this.lostPercent,
+    required this.comparedPercent,
+    required this.inliers,
+    required this.processingMillis,
+    this.changeImagePath,
+  });
+  GrowthStatus status;
+  double referenceGreenPercent;
+  double currentGreenPercent;
+
+  /// Change in green area relative to the reference, in percent.
+  double changePercent;
+  double newPercent;
+  double lostPercent;
+  double comparedPercent;
+  int inliers;
+  int processingMillis;
+
+  /// PNG marking new growth (green) and lost material (red), when requested.
+  String? changeImagePath;
+}
+
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -249,6 +282,15 @@ abstract class CameraHostApi {
   int setReference(String path);
 
   void clearReference();
+
+  /// Compares two photos on disk. Needs no camera session. Fails with
+  /// `unreadable_photo` when a file cannot be decoded.
+  @async
+  GrowthReading compareGrowth(
+    String referencePath,
+    String currentPath,
+    String? changeImagePath,
+  );
 
   @async
   void dispose();

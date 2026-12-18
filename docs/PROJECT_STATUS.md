@@ -6,7 +6,7 @@
 | Check | Result |
 | --- | --- |
 | C++ tests with ASan/UBSan | pass |
-| Dart tests | 16 pass |
+| Dart tests | SDK 26 pass; plant app 17 pass |
 | Android debug and release APK | build |
 | Android emulator, CameraX and Camera2 | preview, manual and auto capture pass |
 | Pixel 8, `scripts/android_smoke.py` | 8 of 8 capture checks pass |
@@ -36,7 +36,8 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
 | Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: fresh reference aligns; simulated directions match |
-| Change detection and visualisations | Plant growth core tested on synthetic images; not wired to apps |
+| Change detection and visualisations | Plant growth: iPhone 16 Pro Max runs it on drawn plants (+95.5%, matches the Mac); Android builds only; no real plant yet |
+| Plant app (`apps/reframe_plants`): library, saved references, timeline, chart, review screen | Tested on the Mac (10 widget tests, 7 database tests); database and measurement verified on iPhone; screens not yet seen on a phone by the owner; no real plant |
 | Evidence hashing, signing, export | Not started |
 | Assets, inspections, local database | Not started |
 | Comparison review and annotations | Not started |

@@ -1,7 +1,6 @@
 #include <jni.h>
 
 #include "reframe_align.h"
-#include "reframe_growth.h"
 #include "reframe_metrics.h"
 
 extern "C" {
@@ -80,43 +79,6 @@ JNIEXPORT jboolean JNICALL Java_dev_reframe_camera_NativeAlign_align(
                              a.offset_y, a.scale, a.rotation_degrees,
                              static_cast<jdouble>(a.matches),
                              static_cast<jdouble>(a.inliers)};
-  env->SetDoubleArrayRegion(result, 0, 8, values);
-  return JNI_TRUE;
-}
-
-JNIEXPORT jboolean JNICALL Java_dev_reframe_camera_NativeAlign_growth(
-    JNIEnv* env, jobject, jbyteArray ref, jint ref_width, jint ref_height,
-    jbyteArray cur, jint cur_width, jint cur_height, jdoubleArray result,
-    jbyteArray change) {
-  const jlong ref_bytes = static_cast<jlong>(ref_width) * ref_height * 4;
-  const jlong cur_bytes = static_cast<jlong>(cur_width) * cur_height * 4;
-  if (env->GetArrayLength(ref) < ref_bytes ||
-      env->GetArrayLength(cur) < cur_bytes ||
-      env->GetArrayLength(result) < 8 ||
-      (change != nullptr && env->GetArrayLength(change) < ref_bytes)) {
-    return JNI_FALSE;
-  }
-  jbyte* r = env->GetByteArrayElements(ref, nullptr);
-  jbyte* c = env->GetByteArrayElements(cur, nullptr);
-  jbyte* out = change != nullptr ? env->GetByteArrayElements(change, nullptr)
-                                 : nullptr;
-  rf_growth g;
-  const int ok = rf_growth_compare(
-      reinterpret_cast<const uint8_t*>(r), ref_width, ref_height, ref_width * 4,
-      reinterpret_cast<const uint8_t*>(c), cur_width, cur_height, cur_width * 4,
-      &g, reinterpret_cast<uint8_t*>(out));
-  env->ReleaseByteArrayElements(ref, r, JNI_ABORT);
-  env->ReleaseByteArrayElements(cur, c, JNI_ABORT);
-  if (out != nullptr) env->ReleaseByteArrayElements(change, out, 0);
-  if (!ok) return JNI_FALSE;
-  const jdouble values[8] = {static_cast<jdouble>(g.status),
-                             g.reference_green_percent,
-                             g.current_green_percent,
-                             g.change_percent,
-                             g.new_percent,
-                             g.lost_percent,
-                             g.compared_percent,
-                             static_cast<jdouble>(g.inliers)};
   env->SetDoubleArrayRegion(result, 0, 8, values);
   return JNI_TRUE;
 }

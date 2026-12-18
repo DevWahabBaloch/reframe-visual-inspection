@@ -16,7 +16,4 @@ clang++ "${flags[@]}" native/computer_vision/src/reframe_metrics.cpp \
 clang++ "${flags[@]}" native/computer_vision/src/reframe_align.cpp \
   native/computer_vision/test/align_test.cpp "${libs[@]}" -o "$out/align_test"
 "$out/align_test"
-clang++ "${flags[@]}" native/computer_vision/src/reframe_growth.cpp \
-  native/computer_vision/test/growth_test.cpp "${libs[@]}" -o "$out/growth_test"
-"$out/growth_test"
 rm -rf "${out:?}"

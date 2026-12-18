@@ -135,13 +135,6 @@ enum AlignmentStatus {
   notRecognised,
 }
 
-enum GrowthStatus {
-  ok,
-  notAligned,
-  noPlant,
-  unreadable,
-}
-
 class CameraDescription {
   CameraDescription({
     required this.id,
@@ -626,100 +619,6 @@ class AlignmentReading {
   }
 }
 
-/// Plant material compared between a reference photo and a newer photo of the
-/// same place. Percentages are of the area both photos cover.
-class GrowthReading {
-  GrowthReading({
-    required this.status,
-    required this.referenceGreenPercent,
-    required this.currentGreenPercent,
-    required this.changePercent,
-    required this.newPercent,
-    required this.lostPercent,
-    required this.comparedPercent,
-    required this.inliers,
-    required this.processingMillis,
-    this.changeImagePath,
-  });
-
-  GrowthStatus status;
-
-  double referenceGreenPercent;
-
-  double currentGreenPercent;
-
-  /// Change in green area relative to the reference, in percent.
-  double changePercent;
-
-  double newPercent;
-
-  double lostPercent;
-
-  double comparedPercent;
-
-  int inliers;
-
-  int processingMillis;
-
-  /// PNG marking new growth (green) and lost material (red), when requested.
-  String? changeImagePath;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      status,
-      referenceGreenPercent,
-      currentGreenPercent,
-      changePercent,
-      newPercent,
-      lostPercent,
-      comparedPercent,
-      inliers,
-      processingMillis,
-      changeImagePath,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static GrowthReading decode(Object result) {
-    result as List<Object?>;
-    return GrowthReading(
-      status: result[0]! as GrowthStatus,
-      referenceGreenPercent: result[1]! as double,
-      currentGreenPercent: result[2]! as double,
-      changePercent: result[3]! as double,
-      newPercent: result[4]! as double,
-      lostPercent: result[5]! as double,
-      comparedPercent: result[6]! as double,
-      inliers: result[7]! as int,
-      processingMillis: result[8]! as int,
-      changeImagePath: result[9] as String?,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! GrowthReading || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(status, other.status) && _deepEquals(referenceGreenPercent, other.referenceGreenPercent) && _deepEquals(currentGreenPercent, other.currentGreenPercent) && _deepEquals(changePercent, other.changePercent) && _deepEquals(newPercent, other.newPercent) && _deepEquals(lostPercent, other.lostPercent) && _deepEquals(comparedPercent, other.comparedPercent) && _deepEquals(inliers, other.inliers) && _deepEquals(processingMillis, other.processingMillis) && _deepEquals(changeImagePath, other.changeImagePath);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'GrowthReading(status: $status, referenceGreenPercent: $referenceGreenPercent, currentGreenPercent: $currentGreenPercent, changePercent: $changePercent, newPercent: $newPercent, lostPercent: $lostPercent, comparedPercent: $comparedPercent, inliers: $inliers, processingMillis: $processingMillis, changeImagePath: $changeImagePath)';
-  }
-}
-
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 class FrameAnalysis {
   FrameAnalysis({
@@ -841,32 +740,26 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is AlignmentStatus) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is GrowthStatus) {
-      buffer.putUint8(133);
-      writeValue(buffer, value.index);
     }    else if (value is CameraDescription) {
-      buffer.putUint8(134);
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     }    else if (value is CameraConfiguration) {
-      buffer.putUint8(135);
+      buffer.putUint8(134);
       writeValue(buffer, value.encode());
     }    else if (value is CameraSession) {
-      buffer.putUint8(136);
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     }    else if (value is CameraCapabilities) {
-      buffer.putUint8(137);
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     }    else if (value is CaptureResult) {
-      buffer.putUint8(138);
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     }    else if (value is AlignmentReading) {
-      buffer.putUint8(139);
-      writeValue(buffer, value.encode());
-    }    else if (value is GrowthReading) {
-      buffer.putUint8(140);
+      buffer.putUint8(138);
       writeValue(buffer, value.encode());
     }    else if (value is FrameAnalysis) {
-      buffer.putUint8(141);
+      buffer.putUint8(139);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -889,23 +782,18 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : AlignmentStatus.values[value];
       case 133:
-        final value = readValue(buffer) as int?;
-        return value == null ? null : GrowthStatus.values[value];
-      case 134:
         return CameraDescription.decode(readValue(buffer)!);
-      case 135:
+      case 134:
         return CameraConfiguration.decode(readValue(buffer)!);
-      case 136:
+      case 135:
         return CameraSession.decode(readValue(buffer)!);
-      case 137:
+      case 136:
         return CameraCapabilities.decode(readValue(buffer)!);
-      case 138:
+      case 137:
         return CaptureResult.decode(readValue(buffer)!);
-      case 139:
+      case 138:
         return AlignmentReading.decode(readValue(buffer)!);
-      case 140:
-        return GrowthReading.decode(readValue(buffer)!);
-      case 141:
+      case 139:
         return FrameAnalysis.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1223,27 +1111,6 @@ class CameraHostApi {
         isNullValid: true,
     )
     ;
-  }
-
-  /// Compares two photos on disk. Needs no camera session. Fails with
-  /// `unreadable_photo` when a file cannot be decoded.
-  Future<GrowthReading> compareGrowth(String referencePath, String currentPath, String? changeImagePath) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.compareGrowth$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[referencePath, currentPath, changeImagePath]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as GrowthReading;
   }
 
   Future<void> dispose() async {

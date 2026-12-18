@@ -216,13 +216,6 @@ enum AlignmentStatus: Int, CaseIterable {
   case notRecognised = 3
 }
 
-enum GrowthStatus: Int, CaseIterable {
-  case ok = 0
-  case notAligned = 1
-  case noPlant = 2
-  case unreadable = 3
-}
-
 /// Generated class from Pigeon that represents data sent in messages.
 struct CameraDescription: Hashable, CustomStringConvertible {
   var id: String
@@ -649,91 +642,6 @@ struct AlignmentReading: Hashable, CustomStringConvertible {
   }
 }
 
-/// Plant material compared between a reference photo and a newer photo of the
-/// same place. Percentages are of the area both photos cover.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct GrowthReading: Hashable, CustomStringConvertible {
-  var status: GrowthStatus
-  var referenceGreenPercent: Double
-  var currentGreenPercent: Double
-  /// Change in green area relative to the reference, in percent.
-  var changePercent: Double
-  var newPercent: Double
-  var lostPercent: Double
-  var comparedPercent: Double
-  var inliers: Int64
-  var processingMillis: Int64
-  /// PNG marking new growth (green) and lost material (red), when requested.
-  var changeImagePath: String? = nil
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> GrowthReading? {
-    let status = pigeonVar_list[0] as! GrowthStatus
-    let referenceGreenPercent = pigeonVar_list[1] as! Double
-    let currentGreenPercent = pigeonVar_list[2] as! Double
-    let changePercent = pigeonVar_list[3] as! Double
-    let newPercent = pigeonVar_list[4] as! Double
-    let lostPercent = pigeonVar_list[5] as! Double
-    let comparedPercent = pigeonVar_list[6] as! Double
-    let inliers = pigeonVar_list[7] as! Int64
-    let processingMillis = pigeonVar_list[8] as! Int64
-    let changeImagePath: String? = nilOrValue(pigeonVar_list[9])
-
-    return GrowthReading(
-      status: status,
-      referenceGreenPercent: referenceGreenPercent,
-      currentGreenPercent: currentGreenPercent,
-      changePercent: changePercent,
-      newPercent: newPercent,
-      lostPercent: lostPercent,
-      comparedPercent: comparedPercent,
-      inliers: inliers,
-      processingMillis: processingMillis,
-      changeImagePath: changeImagePath
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      status,
-      referenceGreenPercent,
-      currentGreenPercent,
-      changePercent,
-      newPercent,
-      lostPercent,
-      comparedPercent,
-      inliers,
-      processingMillis,
-      changeImagePath,
-    ]
-  }
-  static func == (lhs: GrowthReading, rhs: GrowthReading) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return MessagesPigeonInternal.deepEquals(lhs.status, rhs.status) && MessagesPigeonInternal.deepEquals(lhs.referenceGreenPercent, rhs.referenceGreenPercent) && MessagesPigeonInternal.deepEquals(lhs.currentGreenPercent, rhs.currentGreenPercent) && MessagesPigeonInternal.deepEquals(lhs.changePercent, rhs.changePercent) && MessagesPigeonInternal.deepEquals(lhs.newPercent, rhs.newPercent) && MessagesPigeonInternal.deepEquals(lhs.lostPercent, rhs.lostPercent) && MessagesPigeonInternal.deepEquals(lhs.comparedPercent, rhs.comparedPercent) && MessagesPigeonInternal.deepEquals(lhs.inliers, rhs.inliers) && MessagesPigeonInternal.deepEquals(lhs.processingMillis, rhs.processingMillis) && MessagesPigeonInternal.deepEquals(lhs.changeImagePath, rhs.changeImagePath)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("GrowthReading")
-    MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: referenceGreenPercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: currentGreenPercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: changePercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: newPercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: lostPercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: comparedPercent, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: inliers, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: processingMillis, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: changeImagePath, hasher: &hasher)
-  }
-
-  public var description: String {
-    return "GrowthReading(status: \(String(describing: status)), referenceGreenPercent: \(String(describing: referenceGreenPercent)), currentGreenPercent: \(String(describing: currentGreenPercent)), changePercent: \(String(describing: changePercent)), newPercent: \(String(describing: newPercent)), lostPercent: \(String(describing: lostPercent)), comparedPercent: \(String(describing: comparedPercent)), inliers: \(String(describing: inliers)), processingMillis: \(String(describing: processingMillis)), changeImagePath: \(String(describing: changeImagePath)))"
-  }
-}
-
 /// Lightweight per-frame measurements. Raw frames never cross into Dart.
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -854,26 +762,18 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       }
       return nil
     case 133:
-      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
-      if let enumResultAsInt = enumResultAsInt {
-        return GrowthStatus(rawValue: enumResultAsInt)
-      }
-      return nil
-    case 134:
       return CameraDescription.fromList(self.readValue() as! [Any?])
-    case 135:
+    case 134:
       return CameraConfiguration.fromList(self.readValue() as! [Any?])
-    case 136:
+    case 135:
       return CameraSession.fromList(self.readValue() as! [Any?])
-    case 137:
+    case 136:
       return CameraCapabilities.fromList(self.readValue() as! [Any?])
-    case 138:
+    case 137:
       return CaptureResult.fromList(self.readValue() as! [Any?])
-    case 139:
+    case 138:
       return AlignmentReading.fromList(self.readValue() as! [Any?])
-    case 140:
-      return GrowthReading.fromList(self.readValue() as! [Any?])
-    case 141:
+    case 139:
       return FrameAnalysis.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -895,32 +795,26 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? AlignmentStatus {
       super.writeByte(132)
       super.writeValue(value.rawValue)
-    } else if let value = value as? GrowthStatus {
-      super.writeByte(133)
-      super.writeValue(value.rawValue)
     } else if let value = value as? CameraDescription {
-      super.writeByte(134)
+      super.writeByte(133)
       super.writeValue(value.toList())
     } else if let value = value as? CameraConfiguration {
-      super.writeByte(135)
+      super.writeByte(134)
       super.writeValue(value.toList())
     } else if let value = value as? CameraSession {
-      super.writeByte(136)
+      super.writeByte(135)
       super.writeValue(value.toList())
     } else if let value = value as? CameraCapabilities {
-      super.writeByte(137)
+      super.writeByte(136)
       super.writeValue(value.toList())
     } else if let value = value as? CaptureResult {
-      super.writeByte(138)
+      super.writeByte(137)
       super.writeValue(value.toList())
     } else if let value = value as? AlignmentReading {
-      super.writeByte(139)
-      super.writeValue(value.toList())
-    } else if let value = value as? GrowthReading {
-      super.writeByte(140)
+      super.writeByte(138)
       super.writeValue(value.toList())
     } else if let value = value as? FrameAnalysis {
-      super.writeByte(141)
+      super.writeByte(139)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -966,9 +860,6 @@ protocol CameraHostApi {
   /// returns its feature count. Fails with `reference_unusable`.
   func setReference(path: String, completion: @escaping (Result<Int64, Error>) -> Void)
   func clearReference() throws
-  /// Compares two photos on disk. Needs no camera session. Fails with
-  /// `unreadable_photo` when a file cannot be decoded.
-  func compareGrowth(referencePath: String, currentPath: String, changeImagePath: String?, completion: @escaping (Result<GrowthReading, Error>) -> Void)
   func dispose(completion: @escaping (Result<Void, Error>) -> Void)
 }
 
@@ -1238,27 +1129,6 @@ class CameraHostApiSetup {
       }
     } else {
       clearReferenceChannel.setMessageHandler(nil)
-    }
-    /// Compares two photos on disk. Needs no camera session. Fails with
-    /// `unreadable_photo` when a file cannot be decoded.
-    let compareGrowthChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.compareGrowth\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-    if let api = api {
-      compareGrowthChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let referencePathArg = args[0] as! String
-        let currentPathArg = args[1] as! String
-        let changeImagePathArg: String? = nilOrValue(args[2])
-        api.compareGrowth(referencePath: referencePathArg, currentPath: currentPathArg, changeImagePath: changeImagePathArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
-            reply(wrapError(error))
-          }
-        }
-      }
-    } else {
-      compareGrowthChannel.setMessageHandler(nil)
     }
     let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.reframe_camera_platform_interface.CameraHostApi.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(reframe_camera CXX)
 find_package(OpenCV REQUIRED CONFIG)
-add_library(reframe_camera SHARED core/reframe_metrics.cpp core/reframe_align.cpp core/reframe_growth.cpp jni.cpp)
+add_library(reframe_camera SHARED core/reframe_metrics.cpp core/reframe_align.cpp jni.cpp)
 target_include_directories(reframe_camera PRIVATE core)
 target_link_libraries(reframe_camera PRIVATE OpenCV::opencv_java4)
 target_link_options(reframe_camera PRIVATE -Wl,-z,max-page-size=16384)

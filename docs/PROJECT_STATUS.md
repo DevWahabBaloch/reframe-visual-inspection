@@ -6,7 +6,7 @@
 | Check | Result |
 | --- | --- |
 | C++ tests with ASan/UBSan | pass |
-| Dart tests | SDK 26 pass; plant app 17 pass |
+| Dart tests | 16 pass |
 | Android debug and release APK | build |
 | Android emulator, CameraX and Camera2 | preview, manual and auto capture pass |
 | Pixel 8, `scripts/android_smoke.py` | 8 of 8 capture checks pass |
@@ -36,8 +36,7 @@ Statuses: Not started / In progress / Implemented / Tested / Verified / Blocked.
 | Countdown, sound, post-capture quality check | Not started |
 | Developer diagnostics | In progress |
 | Reference preparation, matching, overlay, guidance | Pixel 8: zoom directions checked. iPhone: fresh reference aligns; simulated directions match |
-| Change detection and visualisations | Plant growth: iPhone 16 Pro Max runs it on drawn plants (+95.5%, matches the Mac); Android builds only; no real plant yet |
-| Plant app (`apps/reframe_plants`): library, saved references, timeline, chart, review screen | Tested on the Mac (10 widget tests, 7 database tests); database and measurement verified on iPhone; screens not yet seen on a phone by the owner; no real plant |
+| Change detection and visualisations | Not started |
 | Evidence hashing, signing, export | Not started |
 | Assets, inspections, local database | Not started |
 | Comparison review and annotations | Not started |
@@ -73,5 +72,4 @@ The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be com
 
 ## Next actions
 1. Test alignment with real movement, on a vehicle, hours apart.
-2. Test alignment on a real plant with a fixed object in frame, hours and days apart.
-3. See docs/PRODUCTION_PLAN.md.
+2. Check left/right, tilt and rotate on the Pixel; test alignment on a vehicle, hours apart.

@@ -14,6 +14,4 @@
 | 9 | Optimization and testing | Not started |
 | 10 | Launch preparation | Not started |
 
-Gate: phase 6 does not start until alignment shows useful results on real subjects.
-
-Subject changed from vehicles to plants on 2026-12-18 (ADR 0004). See PRODUCTION_PLAN.md.
+Gate: phase 6 does not start until alignment shows useful results on real vehicles.

@@ -210,21 +210,6 @@ public final class ReframeCameraPlugin: NSObject, FlutterPlugin, CameraHostApi {
     }
   }
 
-  func compareGrowth(
-    referencePath: String, currentPath: String, changeImagePath: String?,
-    completion: @escaping (Result<GrowthReading, Error>) -> Void
-  ) {
-    loader.async {
-      let reading = Growth.compare(
-        reference: referencePath, current: currentPath, changePath: changeImagePath)
-      DispatchQueue.main.async {
-        completion(
-          reading.map { .success($0) }
-            ?? .failure(cameraError("unreadable_photo", "A photo could not be read")))
-      }
-    }
-  }
-
   func clearReference() throws {
     aligner.clear()
   }

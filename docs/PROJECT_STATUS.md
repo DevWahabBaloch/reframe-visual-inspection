@@ -71,5 +71,5 @@ CameraX 1.7.0 (camera-core, camera-camera2, camera-lifecycle); pigeon 27.3.0 (de
 The local `DEVELOPMENT_TEAM` edit in the example's Xcode project must not be committed.
 
 ## Next actions
-1. Test alignment with real movement, on a vehicle, hours apart.
-2. Check left/right, tilt and rotate on the Pixel; test alignment on a vehicle, hours apart.
+1. Test alignment with real movement on at least two different subjects (for example a vehicle and a room), hours apart.
+2. Check left/right, tilt and rotate on the Pixel.

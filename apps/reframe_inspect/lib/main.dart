@@ -13,11 +13,11 @@ import 'data/store.dart';
 import 'ui/home_page.dart';
 import 'ui/onboarding_page.dart';
 import 'ui/theme.dart';
+import 'ui/widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
   runApp(const ReframeApp());
 }
 
@@ -70,11 +70,18 @@ class _ReframeAppState extends State<ReframeApp> {
   Widget _shell(Widget home, {Services? services}) => MaterialApp(
     title: 'Reframe',
     debugShowCheckedModeBanner: false,
-    theme: buildTheme(),
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
     // Above the navigator so every screen, including pushed ones, sees it.
-    builder: services == null
-        ? null
-        : (context, child) => ServicesScope(services: services, child: child!),
+    builder: (context, child) {
+      final app = AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyle(Theme.of(context).brightness),
+        child: child!,
+      );
+      return services == null
+          ? app
+          : ServicesScope(services: services, child: app);
+    },
     home: home,
   );
 
@@ -87,11 +94,18 @@ class _ReframeAppState extends State<ReframeApp> {
           const Scaffold(
             body: Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Your inspections could not be opened. Restart the app. If '
-                  'this keeps happening, free some storage space.',
-                  textAlign: TextAlign.center,
+                padding: EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Framed(Icons.sd_card_alert_outlined),
+                    SizedBox(height: 32),
+                    Text(
+                      'Your inspections could not be opened. Restart the app. If '
+                      'this keeps happening, free some storage space.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             ),

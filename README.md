@@ -1,31 +1,23 @@
 # Reframe Visual Inspection
 
-> Don't just capture the world. Understand how it changes.
+**Photograph something once, then see exactly what changed since.**
 
-An open-source toolkit and offline app for **repeatable visual inspections**: photograph an
-object (a vehicle, a piece of equipment, a rental, a site) from the same view every time, and
-see exactly what changed since the last time. Every inspection is hashed and signed, so the
-record can be shown to be unchanged afterwards.
+An offline Flutter app and camera SDK for repeatable visual inspections of vehicles, equipment, rentals and sites. The camera guides you back to the same view, the two photos are compared on the phone, and the finished inspection is signed so later edits show.
 
-**Status: early development, not production ready.** Nothing has been tried on real vehicles
-yet. See [project status](docs/PROJECT_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
+<img src="docs/media/camera.png" width="300" alt="Reframe's guided camera on the iOS simulator: green brackets locked around a drawn test van, reading Aligned, 94 match">
 
-## The idea
+*The guided camera, locked on. iOS simulator with a drawn test image.*
 
-Damage disputes, hand-overs and routine checks all come down to "what did it look like before?".
-Phone photos taken freehand can't answer that: the angle, distance and light differ every time.
+> Early development, not production ready. Nothing has been tried on real vehicles yet. It suggests differences; a person decides what they mean.
 
-1. **Baseline.** Photograph each view of an asset once (front, rear, left side, ...).
-2. **Re-shoot with guidance.** The camera shows how to line up with the baseline (move closer,
-   rotate, shift) and captures automatically once the view matches.
-3. **Compare.** The two photos are aligned and differences are marked. Exposure changes and soft
-   shadows are ignored; an unrelated view is refused rather than guessed at.
-4. **Review.** A person confirms or dismisses each suggestion and adds notes or manual marks.
-   The software only suggests; it never decides.
-5. **Sign and report.** Photos are hashed (SHA-256), the record is signed (Ed25519), and a PDF
-   report is produced. Editing a photo or the record afterwards is detected.
+## What it does
 
-Everything stays on the phone. There is no account, server or analytics.
+- **Baseline:** photograph each view of an asset once (front, rear, left side, ...).
+- **Re-shoot with guidance:** move closer, rotate or shift until the brackets lock. Auto mode takes the photo for you.
+- **Compare:** the photos are aligned and differences marked. Drag between then and now to check.
+- **Review:** confirm or dismiss each suggestion, add notes or your own marks.
+- **Sign and report:** photos are hashed (SHA-256), the record is signed (Ed25519) and a PDF report is made.
+- Everything stays on the phone: no account, server or analytics. Light and dark mode.
 
 ## What is in this repository
 

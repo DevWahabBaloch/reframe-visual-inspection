@@ -7,8 +7,11 @@ import 'package:reframe_camera/reframe_camera.dart';
 
 import '../data/services.dart';
 import 'controls.dart';
+import 'motion.dart';
 import 'theme.dart';
 import 'viewfinder.dart';
+
+const _c = ReframeColors.dark;
 
 /// Takes one photo and returns it (`Navigator.pop`). With a [referencePath] it
 /// shows that photo faintly and says how to move to line up with it.
@@ -61,7 +64,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _captures = camera.captures.listen((photo) {
         if (_done || !mounted) return;
         _done = true;
-        HapticFeedback.mediumImpact();
+        Haptics.medium();
         Navigator.of(context).pop(photo);
       });
       _errors = camera.errors.listen(_report);
@@ -119,34 +122,41 @@ class _CaptureScreenState extends State<CaptureScreen> {
   @override
   Widget build(BuildContext context) {
     final camera = _camera;
-    return Scaffold(
-      body: SafeArea(
-        child: camera == null
-            ? const SizedBox.shrink()
-            : ListenableBuilder(
-                listenable: camera,
-                builder: (context, _) => Column(
-                  children: [
-                    _topBar(camera),
-                    Expanded(child: _viewfinder(camera)),
-                    _deck(camera),
-                  ],
-                ),
-              ),
+    // A dark surround keeps the eye on the picture, in either system theme.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle(Brightness.dark),
+      child: Theme(
+        data: buildTheme(Brightness.dark),
+        child: Scaffold(
+          body: SafeArea(
+            child: camera == null
+                ? const SizedBox.shrink()
+                : ListenableBuilder(
+                    listenable: camera,
+                    builder: (context, _) => Column(
+                      children: [
+                        _topBar(camera),
+                        Expanded(child: _viewfinder(camera)),
+                        _deck(camera),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }
 
   (String, Color) _status(ReframeCameraController camera) {
-    if (!camera.isInitialized) return ('STARTING', Palette.muted);
-    if (camera.isCapturing) return ('SAVING', Palette.signal);
+    if (!camera.isInitialized) return ('Starting', _c.muted);
+    if (camera.isCapturing) return ('Saving', _c.attention);
     final warnings = camera.quality?.warnings ?? const <QualityWarning>{};
     for (final entry in warningText.entries) {
       if (warnings.contains(entry.key)) {
-        return (entry.value.toUpperCase(), Palette.signal);
+        return (entry.value, _c.attention);
       }
     }
-    return ('READY', Palette.paper);
+    return ('Ready', _c.good);
   }
 
   Widget _topBar(ReframeCameraController camera) {
@@ -158,23 +168,42 @@ class _CaptureScreenState extends State<CaptureScreen> {
         children: [
           IconButton(
             tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).pop(),
           ),
           Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.circle, size: 8, color: color),
-                const SizedBox(width: 8),
-                Text(status, style: labelStyle.copyWith(color: Palette.paper)),
-              ],
+            child: Center(
+              child: AnimatedContainer(
+                duration: Motion.state,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Gap.m,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 8, color: color),
+                    const SizedBox(width: Gap.s),
+                    Text(
+                      status,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           if (widget.referencePath != null)
             IconButton(
               tooltip: 'Reference overlay',
-              color: _ghost == 0 ? Palette.muted : Palette.paper,
+              color: _ghost == 0 ? _c.muted : _c.text,
               icon: Icon(
                 _ghost == 0 ? Icons.layers_clear_outlined : Icons.layers,
               ),
@@ -183,7 +212,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
             ),
           IconButton(
             tooltip: 'Torch',
-            color: _torch ? Palette.signal : Palette.paper,
+            color: _torch ? _c.attention : _c.text,
             icon: Icon(_torch ? Icons.flashlight_on : Icons.flashlight_off),
             onPressed: torch
                 ? () => _run(() async {
@@ -226,15 +255,27 @@ class _CaptureScreenState extends State<CaptureScreen> {
               overlay: reference == null || opacity == 0
                   ? null
                   : IgnorePointer(
-                      child: Image.file(
-                        File(reference),
-                        fit: BoxFit.cover,
-                        cacheWidth: 1080,
-                        opacity: AlwaysStoppedAnimation(opacity),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: opacity),
+                        duration: Motion.state,
+                        builder: (context, value, _) => Image.file(
+                          File(reference),
+                          fit: BoxFit.cover,
+                          cacheWidth: 1080,
+                          opacity: AlwaysStoppedAnimation(value),
+                        ),
                       ),
                     ),
             ),
             ViewfinderHud(camera),
+            // The blink of a shutter.
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: camera.isCapturing && !reduceMotion(context) ? 0.6 : 0,
+                duration: const Duration(milliseconds: 90),
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
             if (widget.hint != null && reference == null)
               Positioned(
                 left: 16,
@@ -278,7 +319,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               _run(() => camera.setZoom(value));
             },
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Gap.m),
           Shutter(
             auto: auto,
             progress: camera.autoCapture.progress,
@@ -287,17 +328,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ? () => _run(() async => camera.takePicture())
                 : null,
           ),
+          const SizedBox(height: Gap.m),
           ModeSwitch(
             auto: auto,
             onChanged: camera.isInitialized && (canAuto || auto)
                 ? camera.setAutoCapture
                 : null,
           ),
+          const SizedBox(height: Gap.s),
           Text(
             auto
                 ? 'Takes the photo when you are lined up and still'
                 : widget.title,
-            style: const TextStyle(color: Palette.muted, fontSize: 12),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _c.muted, fontSize: 13),
           ),
         ],
       ),
@@ -314,14 +358,15 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        color: Palette.ink.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(6),
-        border: const Border(left: BorderSide(color: Palette.signal, width: 4)),
+        color: _c.bg.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(Corners.button),
       ),
       child: Row(
         children: [
+          Icon(Icons.info_outline, size: 20, color: _c.attention),
+          const SizedBox(width: Gap.m),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
           if (onClose != null)
             IconButton(

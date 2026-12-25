@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:reframe_camera/reframe_camera.dart';
 
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// What the movement instruction says and shows. Directions are the phone's.
 const instructions = <Guidance, (String, IconData)>{
@@ -27,36 +29,101 @@ const warningText = <QualityWarning, String>{
   QualityWarning.lowContrast: 'Little detail',
 };
 
+const _c = ReframeColors.dark;
+
 /// The colour that sums up the current state.
 Color stateColor(ReframeCameraController camera) => switch (camera.guidance) {
-  Guidance.aligned => Palette.good,
-  null => Palette.paper,
-  _ => Palette.signal,
+  Guidance.aligned => _c.good,
+  null => _c.text,
+  _ => _c.attention,
 };
 
 /// Framing marks, the movement instruction and the match meter.
-class ViewfinderHud extends StatelessWidget {
+///
+/// The marks are the "lock-on": they sit loose while the view is far off, draw
+/// in as the match improves, and snap tight with a tap of haptics once aligned.
+class ViewfinderHud extends StatefulWidget {
   const ViewfinderHud(this.camera, {super.key});
 
   final ReframeCameraController camera;
 
   @override
+  State<ViewfinderHud> createState() => _ViewfinderHudState();
+}
+
+class _ViewfinderHudState extends State<ViewfinderHud> {
+  late bool _aligned = widget.camera.guidance == Guidance.aligned;
+
+  @override
+  void didUpdateWidget(ViewfinderHud old) {
+    super.didUpdateWidget(old);
+    final aligned = widget.camera.guidance == Guidance.aligned;
+    if (aligned && !_aligned) Haptics.medium();
+    _aligned = aligned;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final camera = widget.camera;
     final guidance = camera.guidance;
     final color = stateColor(camera);
     final alignment = camera.alignment;
     final score = alignment?.status == AlignmentStatus.ok
         ? alignment!.score
         : 0.0;
+    final locked = guidance == Guidance.aligned;
+    final still = reduceMotion(context);
+    final inset = guidance == null || locked || still
+        ? 12.0
+        : 36 - 20 * (score / 100).clamp(0.0, 1.0);
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(painter: _Marks(color)),
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: inset),
+            duration: still ? Duration.zero : Motion.enter,
+            curve: locked ? Motion.snap : Motion.ease,
+            builder: (context, inset, _) => TweenAnimationBuilder<double>(
+              tween: Tween(end: locked ? 1 : 0),
+              duration: still ? Duration.zero : Motion.enter,
+              curve: Motion.ease,
+              builder: (context, lock, _) => CustomPaint(
+                painter: BracketPainter(
+                  color: color,
+                  inset: inset,
+                  arm: 28 + 20 * lock,
+                  stroke: 3 + 2 * lock,
+                  radius: 8,
+                ),
+              ),
+            ),
+          ),
+          // A thin frame that closes the gaps between the marks on lock.
+          AnimatedOpacity(
+            opacity: locked ? 1 : 0,
+            duration: Motion.state,
+            child: Container(
+              margin: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(color: _c.good.withValues(alpha: 0.55)),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
           if (guidance != null) ...[
             Center(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: Motion.state,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: still
+                      ? child
+                      : ScaleTransition(
+                          scale: Tween(begin: 0.7, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                ),
                 child: Icon(
                   instructions[guidance]!.$2,
                   key: ValueKey(guidance),
@@ -67,9 +134,9 @@ class ViewfinderHud extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
+              left: 20,
+              right: 20,
+              bottom: 20,
               child: Semantics(
                 liveRegion: true,
                 child: _Instruction(
@@ -102,9 +169,8 @@ class _Instruction extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
-        color: Palette.ink.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(6),
-        border: Border(left: BorderSide(color: color, width: 4)),
+        color: _c.bg.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(Corners.button),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -118,79 +184,38 @@ class _Instruction extends StatelessWidget {
                 child: Text(
                   text,
                   style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+              const SizedBox(width: Gap.s),
               Text(
                 score.toStringAsFixed(0),
                 style: TextStyle(
                   fontSize: 26,
-                  fontWeight: FontWeight.w300,
+                  fontWeight: FontWeight.w600,
                   fontFeatures: digits,
                   color: color,
                 ),
               ),
-              const Text(' MATCH', style: labelStyle),
+              Text(' match', style: TextStyle(fontSize: 12, color: _c.muted)),
             ],
           ),
           const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: score / 100,
-            minHeight: 3,
-            color: color,
-            backgroundColor: Palette.line,
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: score / 100),
+            duration: Motion.state,
+            builder: (context, value, _) => LinearProgressIndicator(
+              value: value,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              color: color,
+              backgroundColor: _c.line,
+            ),
           ),
         ],
       ),
     );
   }
-}
-
-/// Corner brackets and a centre cross.
-class _Marks extends CustomPainter {
-  const _Marks(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    const inset = 12.0, arm = 24.0;
-    for (final x in [inset, size.width - inset]) {
-      for (final y in [inset, size.height - inset]) {
-        final dx = x == inset ? arm : -arm;
-        final dy = y == inset ? arm : -arm;
-        canvas.drawPath(
-          Path()
-            ..moveTo(x + dx, y)
-            ..lineTo(x, y)
-            ..lineTo(x, y + dy),
-          paint,
-        );
-      }
-    }
-    final centre = size.center(Offset.zero);
-    paint
-      ..strokeWidth = 1
-      ..color = color.withValues(alpha: 0.6);
-    canvas
-      ..drawLine(
-        centre - const Offset(9, 0),
-        centre + const Offset(9, 0),
-        paint,
-      )
-      ..drawLine(
-        centre - const Offset(0, 9),
-        centre + const Offset(0, 9),
-        paint,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_Marks old) => old.color != color;
 }

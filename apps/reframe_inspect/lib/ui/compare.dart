@@ -90,7 +90,8 @@ class _CompareSliderState extends State<CompareSlider>
                 ),
                 Positioned(
                   left: (x - 22).clamp(0.0, box.maxWidth - 44),
-                  top: box.maxHeight / 2 - 22,
+                  // Low down, so it does not hide what is being compared.
+                  top: box.maxHeight - 60,
                   child: const CircleAvatar(
                     radius: 22,
                     backgroundColor: Colors.white,

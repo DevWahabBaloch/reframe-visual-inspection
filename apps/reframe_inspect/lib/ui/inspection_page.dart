@@ -507,7 +507,7 @@ class _FinishPageState extends State<FinishPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_photos.length} photos  ·  $confirmed changes marked',
+                          '${_photos.length} photos  ·  $confirmed ${confirmed == 1 ? 'change' : 'changes'} marked',
                           style: context.type.titleMedium?.copyWith(
                             fontFeatures: digits,
                           ),
@@ -544,7 +544,7 @@ class _FinishPageState extends State<FinishPage> {
                     ),
                   if (open != null)
                     Notice(
-                      color: c.alert,
+                      color: c.attention,
                       icon: Icons.help_outline,
                       body:
                           '$pending suggested ${pending == 1 ? 'area still needs' : 'areas still need'} '

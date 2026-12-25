@@ -206,23 +206,8 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
                   },
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.screen,
-                Gap.m,
-                Gap.screen,
-                0,
-              ),
-              child: _adding
-                  ? Notice(
-                      color: c.attention,
-                      icon: Icons.touch_app_outlined,
-                      body: 'Tap the photo where the damage is',
-                    )
-                  : _status(photo),
-            ),
             Expanded(
-              flex: 4,
+              flex: 5,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
                   Gap.screen,
@@ -231,6 +216,18 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
                   Gap.s,
                 ),
                 children: [
+                  // Scrolls with the findings, which need the room on small
+                  // screens more than this does.
+                  Padding(
+                    padding: const EdgeInsets.only(top: Gap.xs, bottom: Gap.s),
+                    child: _adding
+                        ? Notice(
+                            color: c.attention,
+                            icon: Icons.touch_app_outlined,
+                            body: 'Tap the photo where the damage is',
+                          )
+                        : _status(photo),
+                  ),
                   for (final (i, f) in photo.findings.indexed)
                     Reveal(
                       key: ValueKey(f.id),

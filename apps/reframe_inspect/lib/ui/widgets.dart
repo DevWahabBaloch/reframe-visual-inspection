@@ -54,8 +54,8 @@ class BracketPainter extends CustomPainter {
 }
 
 /// A photo thumbnail. With a [mark] colour it is framed by brackets.
-class Thumb extends StatelessWidget {
-  const Thumb({
+class PhotoThumb extends StatelessWidget {
+  const PhotoThumb({
     super.key,
     required this.path,
     this.size = 56,

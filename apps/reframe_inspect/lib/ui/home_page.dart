@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -8,7 +6,9 @@ import 'asset_page.dart';
 import 'format.dart';
 import 'new_asset_page.dart';
 import 'settings_page.dart';
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -40,39 +40,39 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _open(int id) async {
-    await Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute(builder: (_) => AssetPage(assetId: id)));
+    final preview = _assets?.where((a) => a.asset.id == id).firstOrNull;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AssetPage(assetId: id, preview: preview),
+      ),
+    );
     await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final assets = _assets;
+    final c = context.colors;
     return Scaffold(
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
+              padding: const EdgeInsets.fromLTRB(Gap.screen, Gap.m, Gap.s, 0),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('REFRAME', style: labelStyle),
-                        SizedBox(height: 4),
-                        Text(
-                          'Your assets',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w300,
-                          ),
-                        ),
-                      ],
+                  CustomPaint(
+                    painter: BracketPainter(
+                      color: c.attentionFill,
+                      arm: 6,
+                      radius: 3,
                     ),
+                    child: const SizedBox.square(dimension: 18),
+                  ),
+                  const SizedBox(width: Gap.s),
+                  Expanded(
+                    child: Text('Reframe', style: context.type.titleSmall),
                   ),
                   IconButton(
                     tooltip: 'Settings',
@@ -87,33 +87,48 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
             ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                Gap.screen,
+                Gap.s,
+                Gap.screen,
+                Gap.s,
+              ),
+              child: PageTitle('Your assets'),
+            ),
             Expanded(
               child: assets == null
-                  ? const SizedBox.shrink()
+                  ? const Skeleton(height: 92)
                   : assets.isEmpty
                   ? const _Empty()
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        Gap.screen,
+                        Gap.s,
+                        Gap.screen,
+                        Gap.s,
+                      ),
                       itemCount: assets.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: Palette.line),
-                      itemBuilder: (_, i) => _Row(
-                        assets[i],
-                        onTap: () => _open(assets[i].asset.id),
+                      itemBuilder: (_, i) => Reveal(
+                        key: ValueKey(assets[i].asset.id),
+                        index: i,
+                        child: _Row(
+                          assets[i],
+                          onTap: () => _open(assets[i].asset.id),
+                        ),
                       ),
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton.icon(
-                  onPressed: assets == null ? null : _add,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add an asset'),
+            BottomActions(
+              children: [
+                PressScale(
+                  child: FilledButton.icon(
+                    onPressed: assets == null ? null : _add,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add an asset'),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -131,59 +146,50 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = summary;
-    final status = s.baselineCount < s.viewpoints
-        ? '${s.baselineCount} of ${s.viewpoints} baseline photos'
+    final c = context.colors;
+    final setUp = s.baselineCount >= s.viewpoints;
+    final (String text, Color color, IconData icon) = !setUp
+        ? (
+            '${s.baselineCount} of ${s.viewpoints} baseline photos',
+            c.attention,
+            Icons.crop_free,
+          )
         : s.inspectionCount == 0
-        ? 'Ready to inspect'
-        : '${s.inspectionCount} ${s.inspectionCount == 1 ? 'inspection' : 'inspections'}'
-              '  ·  ${ago(s.lastInspection!)}';
-    return InkWell(
+        ? ('Ready to inspect', c.good, Icons.check_circle_outline)
+        : (
+            '${s.inspectionCount} ${s.inspectionCount == 1 ? 'inspection' : 'inspections'}'
+                '  ·  ${ago(s.lastInspection!)}',
+            c.muted,
+            Icons.history,
+          );
+    return Tile(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox.square(
-                dimension: 64,
-                child: s.coverPath == null
-                    ? const ColoredBox(
-                        color: Palette.panel,
-                        child: Icon(
-                          Icons.directions_car_outlined,
-                          color: Palette.muted,
-                        ),
-                      )
-                    : Image.file(
-                        File(s.coverPath!),
-                        fit: BoxFit.cover,
-                        cacheWidth: 200,
-                      ),
-              ),
+      child: Row(
+        children: [
+          PhotoThumb(
+            path: s.coverPath,
+            size: 68,
+            mark: setUp ? c.line : c.attentionFill,
+            heroTag: 'asset-${s.asset.id}',
+          ),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.asset.name,
+                  style: context.type.titleMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: Gap.xs),
+                Status(text, color: color, icon: icon),
+              ],
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.asset.name,
-                    style: const TextStyle(fontSize: 17),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    status,
-                    style: const TextStyle(color: Palette.muted, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: Palette.muted),
-          ],
-        ),
+          ),
+          Icon(Icons.chevron_right, color: c.muted),
+        ],
       ),
     );
   }
@@ -200,33 +206,35 @@ class _Empty extends StatelessWidget {
       'Inspect it whenever you need. The app lines up each photo and marks what '
           'looks different.',
     ];
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Gap.screen),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 12),
+          const SizedBox(height: Gap.l),
+          const Framed(Icons.local_shipping_outlined),
+          const SizedBox(height: Gap.xxl),
           for (final (i, step) in steps.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      '${i + 1}',
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w300,
-                        color: Palette.signal,
+            Reveal(
+              index: i + 2,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Gap.l),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: context.colors.raised,
+                      child: Text(
+                        '${i + 1}',
+                        style: context.type.labelMedium?.copyWith(
+                          fontFeatures: digits,
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Text(step, style: const TextStyle(fontSize: 16)),
-                  ),
-                ],
+                    const SizedBox(width: Gap.m),
+                    Expanded(child: Text(step, style: context.type.bodyMedium)),
+                  ],
+                ),
               ),
             ),
         ],

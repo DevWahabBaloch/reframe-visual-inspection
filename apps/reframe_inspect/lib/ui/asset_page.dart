@@ -9,12 +9,17 @@ import 'capture_screen.dart';
 import 'format.dart';
 import 'inspection_detail_page.dart';
 import 'inspection_page.dart';
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class AssetPage extends StatefulWidget {
-  const AssetPage({super.key, required this.assetId});
+  const AssetPage({super.key, required this.assetId, this.preview});
 
   final int assetId;
+
+  /// What the list already knows, shown while the rest loads.
+  final AssetSummary? preview;
 
   @override
   State<AssetPage> createState() => _AssetPageState();
@@ -94,33 +99,20 @@ class _AssetPageState extends State<AssetPage> {
 
   Future<void> _viewTapped(Viewpoint view) async {
     if (!view.hasBaseline) return _takeBaseline(view);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Retake baseline'),
-              subtitle: const Text(
-                'Later inspections compare with the new photo',
-              ),
-              onTap: () => Navigator.pop(context, 'retake'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename view'),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Palette.alert),
-              title: const Text('Remove view'),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
+    final action = await showChoices<String>(
+      context,
+      title: view.name,
+      destructive: 'delete',
+      choices: const [
+        (
+          'retake',
+          Icons.photo_camera_outlined,
+          'Retake baseline',
+          'Later inspections compare with the new photo',
         ),
-      ),
+        ('rename', Icons.edit_outlined, 'Rename view', null),
+        ('delete', Icons.delete_outline, 'Remove view', null),
+      ],
     );
     if (!mounted) return;
     final store = ServicesScope.of(context).store;
@@ -175,24 +167,16 @@ class _AssetPageState extends State<AssetPage> {
     final labels = ['Check-out', 'Check-in', 'Routine check', 'Incident'];
     final inspector = await services.store.setting('inspector') ?? '';
     if (!mounted) return;
-    final label = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'What kind of inspection?',
-                style: TextStyle(fontSize: 18),
-              ),
-            ),
-            for (final l in labels)
-              ListTile(title: Text(l), onTap: () => Navigator.pop(context, l)),
-          ],
-        ),
-      ),
+    const icons = [
+      Icons.logout,
+      Icons.login,
+      Icons.event_repeat_outlined,
+      Icons.report_outlined,
+    ];
+    final label = await showChoices<String>(
+      context,
+      title: 'What kind of inspection?',
+      choices: [for (final (i, l) in labels.indexed) (l, icons[i], l, null)],
     );
     if (label == null) return;
     final inspection = await services.store.startInspection(
@@ -237,6 +221,7 @@ class _AssetPageState extends State<AssetPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: context.colors.alert),
             child: const Text('Delete'),
           ),
         ],
@@ -250,35 +235,60 @@ class _AssetPageState extends State<AssetPage> {
   @override
   Widget build(BuildContext context) {
     final asset = _asset;
-    if (asset == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    final c = context.colors;
+    final name = asset?.name ?? widget.preview?.asset.name ?? '';
+    final kind = asset?.kind ?? widget.preview?.asset.kind ?? '';
+    final cover = asset == null
+        ? widget.preview?.coverPath
+        : _views.where((v) => v.hasBaseline).firstOrNull?.photoPath;
     final missing = _views.where((v) => !v.hasBaseline).length;
     final hasBaseline = _views.any((v) => v.hasBaseline);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Palette.ink,
-        title: Text(asset.name),
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            onSelected: (v) async {
-              final store = ServicesScope.of(context).store;
-              if (v == 'rename') {
-                final name = await _ask('Rename', asset.name);
-                if (name != null) {
-                  await store.updateAsset(asset.id, name: name);
-                  await _load();
-                }
-              } else {
-                await _deleteAsset();
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('Rename')),
-              PopupMenuItem(value: 'delete', child: Text('Delete asset')),
+    final header = Row(
+      children: [
+        PhotoThumb(
+          path: cover,
+          size: 72,
+          mark: c.attentionFill,
+          heroTag: 'asset-${widget.assetId}',
+        ),
+        const SizedBox(width: Gap.m),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(name, style: context.type.headlineSmall),
+              ),
+              if (kind.isNotEmpty) Text(kind, style: context.type.bodySmall),
             ],
           ),
+        ),
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          if (asset != null)
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              onSelected: (v) async {
+                final store = ServicesScope.of(context).store;
+                if (v == 'rename') {
+                  final name = await _ask('Rename', asset.name);
+                  if (name != null) {
+                    await store.updateAsset(asset.id, name: name);
+                    await _load();
+                  }
+                } else {
+                  await _deleteAsset();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'rename', child: Text('Rename')),
+                PopupMenuItem(value: 'delete', child: Text('Delete asset')),
+              ],
+            ),
         ],
       ),
       body: SafeArea(
@@ -286,92 +296,144 @@ class _AssetPageState extends State<AssetPage> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.xs,
+                  Gap.screen,
+                  Gap.l,
+                ),
                 children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text('BASELINE PHOTOS', style: labelStyle),
-                      ),
-                      TextButton.icon(
+                  header,
+                  if (asset == null)
+                    const SizedBox(height: 360, child: Skeleton())
+                  else ...[
+                    SectionTitle(
+                      'Baseline photos',
+                      trailing: TextButton.icon(
                         onPressed: _addView,
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('Add view'),
                       ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 132,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final v in _views)
-                          _ViewTile(v, onTap: () => _viewTapped(v)),
-                      ],
                     ),
-                  ),
-                  if (missing > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: OutlinedButton.icon(
-                        onPressed: _takeMissing,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(
-                          'Photograph $missing missing ${missing == 1 ? 'view' : 'views'}',
+                    SizedBox(
+                      height: 128 + MediaQuery.textScalerOf(context).scale(24),
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final (i, v) in _views.indexed)
+                            Reveal(
+                              key: ValueKey(v.id),
+                              index: i,
+                              child: _ViewTile(v, onTap: () => _viewTapped(v)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (missing > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Gap.m),
+                        child: OutlinedButton.icon(
+                          onPressed: _takeMissing,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(
+                            'Photograph $missing missing ${missing == 1 ? 'view' : 'views'}',
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 24),
-                  const Text('INSPECTIONS', style: labelStyle),
-                  const SizedBox(height: 4),
-                  if (_inspections.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        'None yet. Take baseline photos, then start an inspection.',
-                        style: TextStyle(color: Palette.muted),
-                      ),
-                    ),
-                  for (final i in _inspections)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(i.label),
-                      subtitle: Text(
-                        '${longDate(i.startedAt)}${i.inspector.isEmpty ? '' : '  ·  ${i.inspector}'}',
-                        style: const TextStyle(color: Palette.muted),
-                      ),
-                      trailing: i.isComplete
-                          ? const Icon(
-                              Icons.verified_outlined,
-                              color: Palette.good,
-                            )
-                          : const Text(
-                              'In progress',
-                              style: TextStyle(color: Palette.signal),
+                    const SectionTitle('Inspections'),
+                    if (_inspections.isEmpty)
+                      Tile(
+                        padding: const EdgeInsets.all(Gap.l),
+                        child: Row(
+                          children: [
+                            Icon(Icons.fact_check_outlined, color: c.muted),
+                            const SizedBox(width: Gap.m),
+                            Expanded(
+                              child: Text(
+                                'None yet. Take baseline photos, then start an inspection.',
+                                style: context.type.bodyMedium?.copyWith(
+                                  color: c.muted,
+                                ),
+                              ),
                             ),
-                      onTap: () => _openInspection(i),
-                    ),
+                          ],
+                        ),
+                      ),
+                    for (final (n, i) in _inspections.indexed)
+                      Reveal(
+                        key: ValueKey('inspection-${i.id}'),
+                        index: n + 2,
+                        child: _InspectionTile(
+                          i,
+                          onTap: () => _openInspection(i),
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton.icon(
-                  onPressed: hasBaseline ? _newInspection : null,
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: Text(
-                    hasBaseline
-                        ? 'New inspection'
-                        : 'Take a baseline photo first',
+            BottomActions(
+              children: [
+                PressScale(
+                  enabled: hasBaseline,
+                  child: FilledButton.icon(
+                    onPressed: hasBaseline ? _newInspection : null,
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: Text(
+                      hasBaseline || asset == null
+                          ? 'New inspection'
+                          : 'Take a baseline photo first',
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _InspectionTile extends StatelessWidget {
+  const _InspectionTile(this.inspection, {required this.onTap});
+
+  final Inspection inspection;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = inspection;
+    final c = context.colors;
+    return Tile(
+      onTap: onTap,
+      padding: const EdgeInsets.all(Gap.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(i.label, style: context.type.titleMedium)),
+              i.isComplete
+                  ? Status(
+                      'Signed',
+                      color: c.good,
+                      icon: Icons.verified_outlined,
+                    )
+                  : Status(
+                      'In progress',
+                      color: c.attention,
+                      icon: Icons.timelapse,
+                    ),
+            ],
+          ),
+          const SizedBox(height: Gap.xs),
+          Text(
+            '${longDate(i.startedAt)}${i.inspector.isEmpty ? '' : '  ·  ${i.inspector}'}',
+            style: context.type.bodySmall?.copyWith(fontFeatures: digits),
+          ),
+        ],
       ),
     );
   }
@@ -385,41 +447,35 @@ class _ViewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Semantics(
       button: true,
       label:
           '${view.name}, ${view.hasBaseline ? 'baseline taken' : 'no baseline yet'}',
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          width: 112,
-          margin: const EdgeInsets.only(right: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  width: 112,
-                  height: 96,
-                  child: view.hasBaseline
-                      ? Image.file(
-                          File(view.photoPath!),
-                          fit: BoxFit.cover,
-                          cacheWidth: 300,
-                        )
-                      : const ColoredBox(
-                          color: Palette.panel,
-                          child: Icon(
-                            Icons.add_a_photo_outlined,
-                            color: Palette.signal,
-                          ),
-                        ),
+      child: PressScale(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Corners.card),
+          onTap: onTap,
+          child: Container(
+            width: 120,
+            margin: const EdgeInsets.only(right: Gap.s),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PhotoThumb(
+                  path: view.photoPath,
+                  size: 120,
+                  mark: view.hasBaseline ? c.line : c.attentionFill,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(view.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ],
+                const SizedBox(height: Gap.xs),
+                Text(
+                  view.name,
+                  style: context.type.labelMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),

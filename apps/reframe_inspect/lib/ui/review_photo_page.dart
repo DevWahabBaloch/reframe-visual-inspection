@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -399,14 +400,20 @@ class _Boxes extends CustomPainter {
         Decision.confirmed => c.alert,
         Decision.dismissed => c.muted,
       };
-      final box = Rect.fromLTWH(
+      final area = Rect.fromLTWH(
         f.x * size.width,
         f.y * size.height,
         f.width * size.width,
         f.height * size.height,
-      ).inflate(4 + 18 * (1 - settle));
+      ).inflate(4);
+      // A thin scratch still gets four separate corners.
+      final box = Rect.fromCenter(
+        center: area.center,
+        width: math.max(area.width, 36),
+        height: math.max(area.height, 36),
+      ).inflate(18 * (1 - settle));
       final stroke = f.id == selected ? 4.0 : 3.0;
-      final arm = (box.shortestSide * 0.35).clamp(6.0, 18.0);
+      final arm = (box.shortestSide * 0.3).clamp(10.0, 18.0);
       canvas
         ..save()
         ..translate(box.left, box.top);
@@ -414,6 +421,8 @@ class _Boxes extends CustomPainter {
       BracketPainter(
         color: Colors.black54,
         stroke: stroke + 2.5,
+        // Keeps both strokes on the same centre line.
+        inset: -1.25,
         arm: arm,
       ).paint(canvas, box.size);
       BracketPainter(

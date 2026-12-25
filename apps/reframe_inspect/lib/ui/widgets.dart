@@ -132,16 +132,19 @@ class Tile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Gap.s),
       child: PressScale(
         enabled: onTap != null,
-        child: Material(
-          color: c.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Corners.card),
-            side: BorderSide(color: borderColor ?? c.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
+        child: Semantics(
+          button: onTap != null,
+          child: Material(
+            color: c.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Corners.card),
+              side: BorderSide(color: borderColor ?? c.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
           ),
         ),
       ),

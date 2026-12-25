@@ -75,7 +75,7 @@ class _ViewfinderHudState extends State<ViewfinderHud> {
     final still = reduceMotion(context);
     final inset = guidance == null || locked || still
         ? 12.0
-        : 36 - 20 * (score / 100).clamp(0.0, 1.0);
+        : 26 - 14 * (score / 100).clamp(0.0, 1.0);
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
@@ -134,9 +134,10 @@ class _ViewfinderHudState extends State<ViewfinderHud> {
               ),
             ),
             Positioned(
-              left: 20,
-              right: 20,
-              bottom: 20,
+              // Inside the marks, so they stay visible around it.
+              left: 36,
+              right: 36,
+              bottom: 36,
               child: Semantics(
                 liveRegion: true,
                 child: _Instruction(

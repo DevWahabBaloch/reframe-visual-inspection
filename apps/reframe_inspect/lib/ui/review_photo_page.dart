@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/services.dart';
+import 'compare.dart';
 import 'image_with_size.dart';
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// What the user chose when leaving the review.
 enum ReviewResult { done, retake }
@@ -17,11 +22,19 @@ class ReviewPhotoPage extends StatefulWidget {
     required this.inspectionId,
     required this.photoId,
     this.readOnly = false,
+    this.allowRetake = true,
+    this.previewPath,
   });
 
   final int inspectionId;
   final int photoId;
   final bool readOnly;
+
+  /// False where the caller cannot act on [ReviewResult.retake].
+  final bool allowRetake;
+
+  /// The photo, already known to the caller, so it can fly in while loading.
+  final String? previewPath;
 
   @override
   State<ReviewPhotoPage> createState() => _ReviewPhotoPageState();
@@ -32,6 +45,10 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
   bool _tint = true;
   bool _adding = false;
   int? _selected;
+  bool _comparing = false;
+
+  /// The baseline this photo was compared with, if it is still the current one.
+  String? _baseline;
 
   @override
   void didChangeDependencies() {
@@ -40,14 +57,28 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
   }
 
   Future<void> _load() async {
-    final photos = await ServicesScope.of(
-      context,
-    ).store.photos(widget.inspectionId);
+    final store = ServicesScope.of(context).store;
+    final photos = await store.photos(widget.inspectionId);
     final match = photos.where((p) => p.id == widget.photoId);
     if (mounted) setState(() => _photo = match.isEmpty ? null : match.single);
+    if (match.isEmpty || _baseline != null) return;
+    final photo = match.single;
+    final inspection = await store.inspection(widget.inspectionId);
+    if (inspection == null || photo.baselineSha256 == null) return;
+    final views = await store.viewpoints(inspection.assetId);
+    for (final v in views) {
+      // A retaken baseline has another hash, and would compare the wrong photo.
+      if (v.id == photo.viewpointId &&
+          v.sha256 == photo.baselineSha256 &&
+          v.photoPath != null &&
+          mounted) {
+        setState(() => _baseline = v.photoPath);
+      }
+    }
   }
 
   Future<void> _decide(Finding f, Decision d) async {
+    d == Decision.confirmed ? Haptics.medium() : Haptics.light();
     await ServicesScope.of(context).store.decide(f, d);
     await _load();
   }
@@ -96,21 +127,33 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
     await _load();
   }
 
+  Widget _shuttle(String path) => Image.file(File(path), fit: BoxFit.contain);
+
   @override
   Widget build(BuildContext context) {
     final photo = _photo;
+    final tag = 'photo-${widget.photoId}';
+    final preview = widget.previewPath;
     if (photo == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: preview == null
+            ? const Skeleton(rows: 2, height: 200)
+            : Center(
+                child: Hero(tag: tag, child: _shuttle(preview)),
+              ),
+      );
     }
+    final c = context.colors;
     final editable = !widget.readOnly;
     final canTint =
         photo.overlayPath != null && photo.comparison == Comparison.compared;
+    final comparing = _comparing && _baseline != null;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Palette.ink,
         title: Text(photo.viewpointName),
         actions: [
-          if (canTint)
+          if (canTint && !comparing)
             IconButton(
               tooltip: _tint ? 'Hide tint' : 'Show tint',
               icon: Icon(_tint ? Icons.layers : Icons.layers_outlined),
@@ -123,173 +166,270 @@ class _ReviewPhotoPageState extends State<ReviewPhotoPage> {
           children: [
             Expanded(
               flex: 5,
-              child: ImageWithOverlay(
-                path: photo.path,
-                overlayPath: canTint && _tint ? photo.overlayPath : null,
-                onTap: editable && _adding ? _addMark : null,
-                overlay: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _Boxes(photo.findings, _selected),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
+                child: Hero(
+                  tag: tag,
+                  flightShuttleBuilder: (_, _, _, _, _) => _shuttle(photo.path),
+                  child: ImageWithOverlay(
+                    path: photo.path,
+                    overlayPath: canTint && _tint && !comparing
+                        ? photo.overlayPath
+                        : null,
+                    onTap: editable && _adding ? _addMark : null,
+                    overlay: comparing
+                        ? CompareSlider(baselinePath: _baseline!)
+                        : IgnorePointer(
+                            child: _MarkLayer(photo.findings, _selected),
+                          ),
                   ),
                 ),
               ),
             ),
-            if (_adding)
-              Container(
-                width: double.infinity,
-                color: Palette.signal,
-                padding: const EdgeInsets.all(8),
-                child: const Text(
-                  'Tap the photo where the damage is',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Palette.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
+            if (_baseline != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Gap.m),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Marks')),
+                    ButtonSegment(value: true, label: Text('Compare')),
+                  ],
+                  selected: {comparing},
+                  onSelectionChanged: (v) {
+                    Haptics.select();
+                    setState(() {
+                      _comparing = v.single;
+                      _adding = false;
+                    });
+                  },
                 ),
               ),
-            _status(photo),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.screen,
+                Gap.m,
+                Gap.screen,
+                0,
+              ),
+              child: _adding
+                  ? Notice(
+                      color: c.attention,
+                      icon: Icons.touch_app_outlined,
+                      body: 'Tap the photo where the damage is',
+                    )
+                  : _status(photo),
+            ),
             Expanded(
               flex: 4,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.s,
+                  Gap.screen,
+                  Gap.s,
+                ),
                 children: [
                   for (final (i, f) in photo.findings.indexed)
-                    _FindingCard(
-                      index: i + 1,
-                      finding: f,
-                      selected: _selected == f.id,
-                      editable: editable,
-                      onSelect: () => setState(
-                        () => _selected = _selected == f.id ? null : f.id,
+                    Reveal(
+                      key: ValueKey(f.id),
+                      index: i,
+                      child: _FindingCard(
+                        index: i + 1,
+                        finding: f,
+                        selected: _selected == f.id,
+                        editable: editable,
+                        onSelect: () => setState(() {
+                          _selected = _selected == f.id ? null : f.id;
+                          _comparing = false;
+                        }),
+                        onConfirm: () => _decide(f, Decision.confirmed),
+                        onDismiss: () => _decide(f, Decision.dismissed),
+                        onNote: () => _editNote(f),
+                        onDelete: () async {
+                          await ServicesScope.of(
+                            context,
+                          ).store.deleteManualFinding(f);
+                          await _load();
+                        },
                       ),
-                      onConfirm: () => _decide(f, Decision.confirmed),
-                      onDismiss: () => _decide(f, Decision.dismissed),
-                      onNote: () => _editNote(f),
-                      onDelete: () async {
-                        await ServicesScope.of(
-                          context,
-                        ).store.deleteManualFinding(f);
-                        await _load();
-                      },
                     ),
                   if (photo.findings.isEmpty &&
                       photo.comparison == Comparison.compared)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
+                    Padding(
+                      padding: const EdgeInsets.all(Gap.m),
                       child: Text(
                         'No differences found. You can still mark anything you see.',
-                        style: TextStyle(color: Palette.muted),
+                        textAlign: TextAlign.center,
+                        style: context.type.bodyMedium?.copyWith(
+                          color: c.muted,
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
-            if (editable)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () =>
-                            Navigator.pop(context, ReviewResult.retake),
-                        child: const Text('Retake'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _adding = !_adding),
-                        icon: const Icon(Icons.add_location_alt_outlined),
-                        label: Text(_adding ? 'Cancel' : 'Add mark'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () =>
-                            Navigator.pop(context, ReviewResult.done),
-                        child: Text(photo.pending > 0 ? 'Later' : 'Done'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            if (editable) _actions(photo),
           ],
         ),
       ),
     );
   }
 
+  Widget _actions(InspectionPhoto photo) {
+    const tight = ButtonStyle(
+      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Gap.s)),
+    );
+    return BottomActions(
+      children: [
+        Row(
+          children: [
+            if (widget.allowRetake) ...[
+              Expanded(
+                child: OutlinedButton(
+                  style: tight,
+                  onPressed: () => Navigator.pop(context, ReviewResult.retake),
+                  child: const Text('Retake'),
+                ),
+              ),
+              const SizedBox(width: Gap.s),
+            ],
+            Expanded(
+              child: OutlinedButton(
+                style: tight,
+                onPressed: () => setState(() {
+                  _adding = !_adding;
+                  _comparing = false;
+                }),
+                child: Text(_adding ? 'Cancel' : 'Add mark'),
+              ),
+            ),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: PressScale(
+                child: FilledButton(
+                  style: tight,
+                  onPressed: () => Navigator.pop(context, ReviewResult.done),
+                  child: Text(photo.pending > 0 ? 'Later' : 'Done'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _status(InspectionPhoto photo) {
-    final (String text, Color color) = switch (photo.comparison) {
-      Comparison.compared => (
+    final c = context.colors;
+    final (
+      String text,
+      Color color,
+      IconData icon,
+    ) = switch (photo.comparison) {
+      Comparison.compared =>
         photo.pending > 0
-            ? '${photo.pending} suggested ${photo.pending == 1 ? 'area needs' : 'areas need'} your decision'
-            : '${photo.confirmed} confirmed',
-        photo.pending > 0 ? Palette.signal : Palette.muted,
-      ),
+            ? (
+                '${photo.pending} suggested ${photo.pending == 1 ? 'area needs' : 'areas need'} your decision',
+                c.attention,
+                Icons.help_outline,
+              )
+            : (
+                '${photo.confirmed} confirmed',
+                photo.confirmed > 0 ? c.alert : c.good,
+                photo.confirmed > 0
+                    ? Icons.flag_outlined
+                    : Icons.check_circle_outline,
+              ),
       Comparison.notAligned => (
         'This photo does not match the baseline view, so it was not compared. '
             'Retake it from the baseline position, or mark anything you see yourself.',
-        Palette.signal,
+        c.attention,
+        Icons.crop_free,
       ),
       Comparison.failed => (
         'The comparison failed. You can mark anything you see yourself.',
-        Palette.alert,
+        c.alert,
+        Icons.error_outline,
       ),
       Comparison.none => (
         'There is no baseline for this view, so nothing was compared.',
-        Palette.muted,
+        c.muted,
+        Icons.info_outline,
       ),
     };
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Palette.panel,
-        border: Border(left: BorderSide(color: color, width: 4)),
-      ),
-      child: Text(text, style: const TextStyle(fontSize: 14)),
-    );
+    return Notice(color: color, icon: icon, body: text);
   }
 }
 
-class _Boxes extends CustomPainter {
-  _Boxes(this.findings, this.selected);
+/// The marked areas, which draw in when the photo opens.
+class _MarkLayer extends StatelessWidget {
+  const _MarkLayer(this.findings, this.selected);
 
   final List<Finding> findings;
   final int? selected;
 
   @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: reduceMotion(context) ? 1 : 0, end: 1),
+    duration: const Duration(milliseconds: 500),
+    curve: Motion.snap,
+    builder: (context, t, _) =>
+        CustomPaint(painter: _Boxes(findings, selected, t)),
+  );
+}
+
+class _Boxes extends CustomPainter {
+  _Boxes(this.findings, this.selected, this.settle);
+
+  final List<Finding> findings;
+  final int? selected;
+
+  /// 0 as the marks appear, 1 once they sit on their areas.
+  final double settle;
+
+  @override
   void paint(Canvas canvas, Size size) {
+    // Marks sit on photographs, so they keep the bright set in both themes.
+    const c = ReframeColors.dark;
     for (final f in findings) {
       if (f.decision == Decision.dismissed && f.id != selected) continue;
       final color = switch (f.decision) {
-        Decision.pending => Palette.signal,
-        Decision.confirmed => Palette.alert,
-        Decision.dismissed => Palette.muted,
+        Decision.pending => c.attention,
+        Decision.confirmed => c.alert,
+        Decision.dismissed => c.muted,
       };
-      canvas.drawRect(
-        Rect.fromLTWH(
-          f.x * size.width,
-          f.y * size.height,
-          f.width * size.width,
-          f.height * size.height,
-        ),
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = f.id == selected ? 4 : 2.5,
-      );
+      final box = Rect.fromLTWH(
+        f.x * size.width,
+        f.y * size.height,
+        f.width * size.width,
+        f.height * size.height,
+      ).inflate(4 + 18 * (1 - settle));
+      final stroke = f.id == selected ? 4.0 : 3.0;
+      final arm = (box.shortestSide * 0.35).clamp(6.0, 18.0);
+      canvas
+        ..save()
+        ..translate(box.left, box.top);
+      // A dark edge keeps the marks visible on pale paint.
+      BracketPainter(
+        color: Colors.black54,
+        stroke: stroke + 2.5,
+        arm: arm,
+      ).paint(canvas, box.size);
+      BracketPainter(
+        color: color,
+        stroke: stroke,
+        arm: arm,
+      ).paint(canvas, box.size);
+      canvas.restore();
     }
   }
 
   @override
   bool shouldRepaint(_Boxes old) =>
-      old.findings != findings || old.selected != selected;
+      old.findings != findings ||
+      old.selected != selected ||
+      old.settle != settle;
 }
 
 class _FindingCard extends StatelessWidget {
@@ -315,78 +455,69 @@ class _FindingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = finding;
     final manual = f.source == FindingSource.manual;
-    final color = switch (f.decision) {
-      Decision.pending => Palette.signal,
-      Decision.confirmed => Palette.alert,
-      Decision.dismissed => Palette.muted,
+    final c = context.colors;
+    final (Color color, String state, IconData icon) = switch (f.decision) {
+      Decision.pending => (c.attention, 'Needs a decision', Icons.help_outline),
+      Decision.confirmed => (c.alert, 'Confirmed', Icons.flag_outlined),
+      Decision.dismissed => (c.muted, 'Dismissed', Icons.block),
     };
-    return Card(
-      color: Palette.panel,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(color: selected ? color : Palette.line),
-      ),
-      child: InkWell(
-        onTap: onSelect,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Tile(
+      onTap: onSelect,
+      borderColor: selected ? color : null,
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, Gap.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.crop_square, size: 16, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${manual ? 'Your mark' : 'Suggested area'} $index  ·  ${switch (f.decision) {
-                        Decision.pending => 'needs a decision',
-                        Decision.confirmed => 'confirmed',
-                        Decision.dismissed => 'dismissed',
-                      }}',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: Text(
+                  '${manual ? 'Your mark' : 'Suggested area'} $index',
+                  style: context.type.titleSmall,
+                ),
               ),
-              if (f.note.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    f.note,
-                    style: const TextStyle(color: Palette.muted),
-                  ),
-                ),
-              if (editable)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      if (!manual && f.decision != Decision.confirmed)
-                        FilledButton.tonal(
-                          onPressed: onConfirm,
-                          child: const Text('Confirm'),
-                        ),
-                      if (!manual && f.decision != Decision.dismissed)
-                        OutlinedButton(
-                          onPressed: onDismiss,
-                          child: const Text('Dismiss'),
-                        ),
-                      TextButton(onPressed: onNote, child: const Text('Note')),
-                      if (manual)
-                        TextButton(
-                          onPressed: onDelete,
-                          child: const Text('Delete'),
-                        ),
-                    ],
-                  ),
-                ),
+              Status(state, color: color, icon: icon),
             ],
           ),
-        ),
+          if (f.note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.xs),
+              child: Text(f.note, style: context.type.bodySmall),
+            ),
+          if (editable)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.m),
+              child: Wrap(
+                spacing: Gap.s,
+                runSpacing: Gap.s,
+                children: [
+                  if (!manual && f.decision != Decision.confirmed)
+                    FilledButton(
+                      style: _compact,
+                      onPressed: onConfirm,
+                      child: const Text('Confirm'),
+                    ),
+                  if (!manual && f.decision != Decision.dismissed)
+                    OutlinedButton(
+                      style: _compact,
+                      onPressed: onDismiss,
+                      child: const Text('Dismiss'),
+                    ),
+                  TextButton(onPressed: onNote, child: const Text('Note')),
+                  if (manual)
+                    TextButton(
+                      onPressed: onDelete,
+                      child: const Text('Delete'),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
+
+  static const _compact = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(88, 48)),
+  );
 }

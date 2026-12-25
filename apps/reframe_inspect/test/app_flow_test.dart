@@ -448,8 +448,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Delete all data'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Delete all data'));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Delete all data'));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Delete everything'));

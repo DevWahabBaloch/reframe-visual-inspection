@@ -305,22 +305,3 @@ ThemeData buildTheme(Brightness brightness) {
     ),
   );
 }
-
-// Used by screens that have not moved to the theme yet.
-abstract final class Palette {
-  static const ink = Color(0xFF0C0E10);
-  static const panel = Color(0xFF16191D);
-  static const line = Color(0xFF2C3138);
-  static const paper = Color(0xFFF1F0EB);
-  static const muted = Color(0xFFA3A9B1);
-  static const signal = Color(0xFFFFB42E);
-  static const good = Color(0xFF46D38C);
-  static const alert = Color(0xFFFF7A6E);
-}
-
-const labelStyle = TextStyle(
-  fontSize: 11,
-  fontWeight: FontWeight.w700,
-  letterSpacing: 1.6,
-  color: Palette.muted,
-);

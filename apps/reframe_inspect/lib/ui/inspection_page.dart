@@ -8,8 +8,11 @@ import '../data/report_service.dart';
 import '../data/services.dart';
 import 'capture_screen.dart';
 import 'inspection_detail_page.dart';
+import 'motion.dart';
 import 'review_photo_page.dart';
+import 'scanning.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// An inspection in progress: photograph each view lined up with its
 /// baseline, review what the comparison marks, then sign and finish.
@@ -29,6 +32,9 @@ class _InspectionPageState extends State<InspectionPage> {
   List<InspectionPhoto> _photos = const [];
   bool _loaded = false;
   bool _busy = false;
+
+  /// The photo being compared, shown while that runs.
+  String? _comparing;
 
   @override
   void didChangeDependencies() {
@@ -82,7 +88,10 @@ class _InspectionPageState extends State<InspectionPage> {
       );
       if (captured == null || !mounted) return;
 
-      setState(() => _busy = true);
+      setState(() {
+        _busy = true;
+        _comparing = view.hasBaseline ? captured.path : null;
+      });
       ChangeReading? change;
       if (view.hasBaseline) {
         final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -123,7 +132,10 @@ class _InspectionPageState extends State<InspectionPage> {
         File(captured.path).deleteSync();
       } catch (_) {}
       if (!mounted) return;
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _comparing = null;
+      });
       await _load();
       if (added == null) return;
 
@@ -145,6 +157,7 @@ class _InspectionPageState extends State<InspectionPage> {
         builder: (_) => ReviewPhotoPage(
           inspectionId: photo.inspectionId,
           photoId: photo.id,
+          previewPath: photo.path,
         ),
       ),
     );
@@ -166,7 +179,8 @@ class _InspectionPageState extends State<InspectionPage> {
     if (done != null && mounted) {
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
-          builder: (_) => InspectionDetailPage(inspectionId: done),
+          builder: (_) =>
+              InspectionDetailPage(inspectionId: done, celebrate: true),
         ),
       );
     } else {
@@ -191,6 +205,7 @@ class _InspectionPageState extends State<InspectionPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: context.colors.alert),
             child: const Text('Discard'),
           ),
         ],
@@ -205,14 +220,13 @@ class _InspectionPageState extends State<InspectionPage> {
   Widget build(BuildContext context) {
     final inspection = _inspection;
     if (inspection == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(appBar: AppBar(), body: const Skeleton(rows: 4));
     }
     final next = _views.where((v) => _photoFor(v) == null).firstOrNull;
     final pending = _photos.fold<int>(0, (n, p) => n + p.pending);
-    return Scaffold(
+    final c = context.colors;
+    final page = Scaffold(
       appBar: AppBar(
-        backgroundColor: Palette.ink,
-        title: Text('${_asset?.name ?? ''}  ·  ${inspection.label}'),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'More',
@@ -231,117 +245,147 @@ class _InspectionPageState extends State<InspectionPage> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.xs,
+                  Gap.screen,
+                  Gap.s,
+                ),
                 children: [
+                  PageTitle(inspection.label, subtitle: _asset?.name ?? ''),
+                  const SizedBox(height: Gap.l),
+                  ExcludeSemantics(
+                    child: Row(
+                      children: [
+                        for (final v in _views)
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: Motion.enter,
+                              height: 6,
+                              margin: const EdgeInsets.only(right: 3),
+                              decoration: BoxDecoration(
+                                color: _photoFor(v) == null
+                                    ? c.line
+                                    : _state(v).$2,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Gap.s),
                   Text(
                     '${_photos.length} of ${_views.length} views photographed'
                     '${pending > 0 ? '  ·  $pending to review' : ''}',
-                    style: const TextStyle(color: Palette.muted),
+                    style: context.type.bodySmall?.copyWith(
+                      fontFeatures: digits,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  for (final v in _views) _row(v),
+                  const SizedBox(height: Gap.l),
+                  for (final (i, v) in _views.indexed)
+                    Reveal(key: ValueKey(v.id), index: i, child: _row(v)),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
-                      onPressed: _busy
-                          ? null
+            BottomActions(
+              children: [
+                PressScale(
+                  enabled: !_busy,
+                  child: FilledButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : next != null
+                        ? () => _photograph(next)
+                        : _finish,
+                    icon: Icon(
+                      next != null ? Icons.photo_camera_outlined : Icons.check,
+                    ),
+                    label: Text(
+                      _busy
+                          ? 'Comparing...'
                           : next != null
-                          ? () => _photograph(next)
-                          : _finish,
-                      icon: _busy
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(
-                              next != null
-                                  ? Icons.photo_camera_outlined
-                                  : Icons.check,
-                            ),
-                      label: Text(
-                        _busy
-                            ? 'Comparing...'
-                            : next != null
-                            ? 'Photograph ${next.name}'
-                            : 'Review and finish',
-                      ),
+                          ? 'Photograph ${next.name}'
+                          : 'Review and finish',
                     ),
                   ),
-                  if (next != null && _photos.isNotEmpty)
-                    TextButton(
-                      onPressed: _busy ? null : _finish,
-                      child: const Text('Finish without the remaining views'),
-                    ),
-                ],
-              ),
+                ),
+                if (next != null && _photos.isNotEmpty)
+                  TextButton(
+                    onPressed: _busy ? null : _finish,
+                    child: const Text('Finish without the remaining views'),
+                  ),
+              ],
             ),
           ],
         ),
       ),
     );
+    return Stack(
+      children: [
+        page,
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: Motion.state,
+            child: _comparing == null ? null : Scanning(path: _comparing!),
+          ),
+        ),
+      ],
+    );
+  }
+
+  (String, Color, IconData) _state(Viewpoint view) {
+    final c = context.colors;
+    final photo = _photoFor(view);
+    if (photo == null) {
+      return ('Not photographed', c.muted, Icons.radio_button_unchecked);
+    }
+    return switch (photo.comparison) {
+      Comparison.compared =>
+        photo.pending > 0
+            ? ('${photo.pending} to review', c.attention, Icons.help_outline)
+            : photo.confirmed > 0
+            ? ('${photo.confirmed} marked', c.alert, Icons.flag_outlined)
+            : ('No changes', c.good, Icons.check_circle_outline),
+      Comparison.notAligned => (
+        'Did not match baseline',
+        c.attention,
+        Icons.crop_free,
+      ),
+      Comparison.failed => ('Not compared', c.attention, Icons.error_outline),
+      Comparison.none => ('No baseline', c.muted, Icons.remove_circle_outline),
+    };
   }
 
   Widget _row(Viewpoint view) {
     final photo = _photoFor(view);
-    final (String status, Color color) = photo == null
-        ? ('Not photographed', Palette.muted)
-        : switch (photo.comparison) {
-            Comparison.compared =>
-              photo.pending > 0
-                  ? ('${photo.pending} to review', Palette.signal)
-                  : photo.confirmed > 0
-                  ? ('${photo.confirmed} marked', Palette.alert)
-                  : ('No changes', Palette.good),
-            Comparison.notAligned => ('Did not match baseline', Palette.signal),
-            Comparison.failed => ('Not compared', Palette.signal),
-            Comparison.none => ('No baseline', Palette.muted),
-          };
-    return InkWell(
+    final (status, color, icon) = _state(view);
+    return Tile(
       onTap: _busy
           ? null
           : () => photo == null ? _photograph(view) : _review(photo),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox.square(
-                dimension: 56,
-                child: photo != null
-                    ? Image.file(
-                        File(photo.path),
-                        fit: BoxFit.cover,
-                        cacheWidth: 160,
-                      )
-                    : view.hasBaseline
-                    ? Opacity(
-                        opacity: 0.45,
-                        child: Image.file(
-                          File(view.photoPath!),
-                          fit: BoxFit.cover,
-                          cacheWidth: 160,
-                        ),
-                      )
-                    : const ColoredBox(color: Palette.panel),
-              ),
+      child: Row(
+        children: [
+          PhotoThumb(
+            path: photo?.path ?? view.photoPath,
+            size: 64,
+            dim: photo == null,
+            mark: photo == null ? context.colors.line : color,
+            heroTag: photo == null ? null : 'photo-${photo.id}',
+          ),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(view.name, style: context.type.titleMedium),
+                const SizedBox(height: Gap.xs),
+                Status(status, color: color, icon: icon),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(view.name, style: const TextStyle(fontSize: 16)),
-            ),
-            Text(status, style: TextStyle(color: color, fontSize: 13)),
-            const Icon(Icons.chevron_right, color: Palette.muted),
-          ],
-        ),
+          ),
+          Icon(Icons.chevron_right, color: context.colors.muted),
+        ],
       ),
     );
   }
@@ -389,7 +433,25 @@ class _FinishPageState extends State<FinishPage> {
     super.dispose();
   }
 
+  /// Settles one outstanding photo without leaving the finishing step.
+  Future<void> _resolve(InspectionPhoto photo) async {
+    final store = ServicesScope.of(context).store;
+    await Navigator.of(context).push<ReviewResult>(
+      MaterialPageRoute(
+        builder: (_) => ReviewPhotoPage(
+          inspectionId: widget.inspectionId,
+          photoId: photo.id,
+          allowRetake: false,
+          previewPath: photo.path,
+        ),
+      ),
+    );
+    final photos = await store.photos(widget.inspectionId);
+    if (mounted) setState(() => _photos = photos);
+  }
+
   Future<void> _sign() async {
+    Haptics.medium();
     final services = ServicesScope.of(context);
     final navigator = Navigator.of(context);
     setState(() {
@@ -421,40 +483,81 @@ class _FinishPageState extends State<FinishPage> {
     final pending = _photos.fold<int>(0, (n, p) => n + p.pending);
     final confirmed = _photos.fold<int>(0, (n, p) => n + p.confirmed);
     final skipped = widget.totalViews - _photos.length;
+    final c = context.colors;
+    final open = _photos.where((p) => p.pending > 0).firstOrNull;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Palette.ink,
-        title: const Text('Finish inspection'),
-      ),
+      appBar: AppBar(),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.xs,
+                  Gap.screen,
+                  Gap.screen,
+                ),
                 children: [
-                  Text(
-                    '${_photos.length} photos  ·  $confirmed changes marked',
+                  const PageTitle('Finish inspection'),
+                  const SizedBox(height: Gap.l),
+                  Tile(
+                    padding: const EdgeInsets.all(Gap.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_photos.length} photos  ·  $confirmed ${confirmed == 1 ? 'change' : 'changes'} marked',
+                          style: context.type.titleMedium?.copyWith(
+                            fontFeatures: digits,
+                          ),
+                        ),
+                        const SizedBox(height: Gap.m),
+                        Wrap(
+                          spacing: Gap.s,
+                          runSpacing: Gap.s,
+                          children: [
+                            for (final p in _photos)
+                              PhotoThumb(
+                                path: p.path,
+                                size: 56,
+                                mark: p.pending > 0
+                                    ? c.attentionFill
+                                    : p.confirmed > 0
+                                    ? c.alert
+                                    : c.good,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   if (skipped > 0)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        '$skipped ${skipped == 1 ? 'view was' : 'views were'} not photographed and will be listed as missing.',
-                        style: const TextStyle(color: Palette.signal),
+                      padding: const EdgeInsets.only(bottom: Gap.s),
+                      child: Notice(
+                        color: c.attention,
+                        icon: Icons.no_photography_outlined,
+                        body:
+                            '$skipped ${skipped == 1 ? 'view was' : 'views were'} not photographed and will be listed as missing.',
                       ),
                     ),
-                  if (pending > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        '$pending suggested ${pending == 1 ? 'area still needs' : 'areas still need'} '
-                        'a decision. Go back and confirm or dismiss each one.',
-                        style: const TextStyle(color: Palette.alert),
+                  if (open != null)
+                    Notice(
+                      color: c.attention,
+                      icon: Icons.help_outline,
+                      body:
+                          '$pending suggested ${pending == 1 ? 'area still needs' : 'areas still need'} '
+                          'a decision. Confirm or dismiss each one.',
+                      action: Padding(
+                        padding: const EdgeInsets.only(top: Gap.s),
+                        child: OutlinedButton(
+                          onPressed: () => _resolve(open),
+                          child: Text('Review ${open.viewpointName}'),
+                        ),
                       ),
                     ),
-                  const SizedBox(height: 20),
-                  const Text('NOTES (OPTIONAL)', style: labelStyle),
+                  const SectionTitle('Notes (optional)'),
                   TextField(
                     controller: _notes,
                     maxLines: 4,
@@ -464,39 +567,46 @@ class _FinishPageState extends State<FinishPage> {
                           'Fuel level, mileage, anything the photos do not show',
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
+                  const SizedBox(height: Gap.l),
+                  Text(
                     'Finishing signs the inspection and makes the report. After that '
                     'it cannot be changed.',
-                    style: TextStyle(color: Palette.muted),
+                    style: context.type.bodySmall,
                   ),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Palette.alert),
+                      padding: const EdgeInsets.only(top: Gap.m),
+                      child: Notice(
+                        color: c.alert,
+                        icon: Icons.error_outline,
+                        body: _error,
                       ),
                     ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: _working || pending > 0 || _photos.isEmpty
-                      ? null
-                      : _sign,
-                  child: Text(
-                    _working
-                        ? 'Signing and making the report...'
-                        : 'Sign and finish',
+            BottomActions(
+              children: [
+                PressScale(
+                  enabled: !_working && pending == 0 && _photos.isNotEmpty,
+                  child: FilledButton.icon(
+                    onPressed: _working || pending > 0 || _photos.isEmpty
+                        ? null
+                        : _sign,
+                    icon: _working
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.draw_outlined),
+                    label: Text(
+                      _working
+                          ? 'Signing and making the report...'
+                          : 'Sign and finish',
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ],
         ),

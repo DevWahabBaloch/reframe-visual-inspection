@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -7,15 +5,25 @@ import '../data/report_service.dart';
 import '../data/services.dart';
 import '../data/store.dart';
 import 'format.dart';
+import 'motion.dart';
 import 'review_photo_page.dart';
+import 'seal.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// A finished, signed inspection: what was found, the evidence check, and the
 /// report to share.
 class InspectionDetailPage extends StatefulWidget {
-  const InspectionDetailPage({super.key, required this.inspectionId});
+  const InspectionDetailPage({
+    super.key,
+    required this.inspectionId,
+    this.celebrate = false,
+  });
 
   final int inspectionId;
+
+  /// True when the inspection was signed just now.
+  final bool celebrate;
 
   @override
   State<InspectionDetailPage> createState() => _InspectionDetailPageState();
@@ -28,6 +36,7 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
   Verification? _verification;
   bool _loaded = false;
   bool _sharing = false;
+  late bool _sealing = widget.celebrate;
 
   @override
   void didChangeDependencies() {
@@ -90,6 +99,7 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: context.colors.alert),
             child: const Text('Delete'),
           ),
         ],
@@ -104,14 +114,16 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
   Widget build(BuildContext context) {
     final i = _inspection;
     if (i == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      // Hold the plain background so the seal can start without a flash.
+      return Scaffold(
+        appBar: AppBar(),
+        body: widget.celebrate ? null : const Skeleton(),
+      );
     }
+    final c = context.colors;
     final confirmed = _photos.fold<int>(0, (n, p) => n + p.confirmed);
-    final v = _verification;
-    return Scaffold(
+    final page = Scaffold(
       appBar: AppBar(
-        backgroundColor: Palette.ink,
-        title: Text(i.label),
         actions: [
           IconButton(
             tooltip: 'Delete inspection',
@@ -125,130 +137,150 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.xs,
+                  Gap.screen,
+                  Gap.s,
+                ),
                 children: [
-                  Text(
-                    _asset?.name ?? '',
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w300,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  PageTitle(i.label, subtitle: _asset?.name ?? ''),
+                  const SizedBox(height: Gap.xs),
                   Text(
                     '${longDate(i.completedAt ?? i.startedAt)}'
                     '${i.inspector.isEmpty ? '' : '  ·  ${i.inspector}'}',
-                    style: const TextStyle(color: Palette.muted),
+                    style: context.type.bodySmall?.copyWith(
+                      fontFeatures: digits,
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Gap.l),
+                  _evidence(_verification),
+                  const SizedBox(height: Gap.s),
                   Row(
                     children: [
-                      _Stat('PHOTOS', '${_photos.length}'),
-                      const SizedBox(width: 32),
-                      _Stat(
-                        'CHANGES MARKED',
-                        '$confirmed',
-                        color: confirmed > 0 ? Palette.alert : Palette.good,
+                      Expanded(child: _Stat('Photos', _photos.length)),
+                      const SizedBox(width: Gap.s),
+                      Expanded(
+                        child: _Stat(
+                          'Changes marked',
+                          confirmed,
+                          color: confirmed > 0 ? c.alert : c.good,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  _evidence(v),
                   if (i.notes.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    const Text('NOTES', style: labelStyle),
-                    const SizedBox(height: 4),
-                    Text(i.notes),
+                    const SectionTitle('Notes'),
+                    Text(i.notes, style: context.type.bodyMedium),
                   ],
-                  const SizedBox(height: 20),
-                  const Text('PHOTOS', style: labelStyle),
-                  const SizedBox(height: 4),
-                  for (final p in _photos)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: Image.file(
-                          File(p.path),
-                          width: 56,
-                          height: 56,
-                          fit: BoxFit.cover,
-                          cacheWidth: 160,
-                        ),
-                      ),
-                      title: Text(p.viewpointName),
-                      subtitle: Text(
-                        switch (p.comparison) {
-                          Comparison.compared =>
-                            p.confirmed == 0
-                                ? 'No changes marked'
-                                : '${p.confirmed} marked',
-                          Comparison.notAligned => 'Did not match the baseline',
-                          Comparison.failed => 'Not compared',
-                          Comparison.none => 'No baseline',
-                        },
-                        style: TextStyle(
-                          color: p.confirmed > 0
-                              ? Palette.alert
-                              : Palette.muted,
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Palette.muted,
-                      ),
-                      onTap: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => ReviewPhotoPage(
-                            inspectionId: i.id,
-                            photoId: p.id,
-                            readOnly: true,
-                          ),
-                        ),
-                      ),
-                    ),
+                  const SectionTitle('Photos'),
+                  for (final (n, p) in _photos.indexed)
+                    Reveal(index: n, child: _photo(i, p)),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
-                      onPressed: _sharing ? null : _share,
-                      icon: const Icon(Icons.ios_share),
-                      label: Text(
-                        _sharing
-                            ? 'Preparing the report...'
-                            : 'Share report (PDF)',
-                      ),
+            BottomActions(
+              children: [
+                PressScale(
+                  enabled: !_sharing,
+                  child: FilledButton.icon(
+                    onPressed: _sharing ? null : _share,
+                    icon: const Icon(Icons.ios_share),
+                    label: Text(
+                      _sharing
+                          ? 'Preparing the report...'
+                          : 'Share report (PDF)',
                     ),
                   ),
-                  TextButton(
-                    onPressed: _load,
-                    child: const Text('Check the evidence again'),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
+    return Stack(
+      children: [
+        page,
+        if (_sealing && _photos.isNotEmpty)
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: SealMoment(
+                photos: [for (final p in _photos) p.path],
+                fingerprint: i.manifestSha256 ?? '',
+                onDone: () {
+                  if (mounted) setState(() => _sealing = false);
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _photo(Inspection i, InspectionPhoto p) {
+    final c = context.colors;
+    final (String text, Color color, IconData icon) = switch (p.comparison) {
+      Comparison.compared =>
+        p.confirmed == 0
+            ? ('No changes marked', c.good, Icons.check_circle_outline)
+            : ('${p.confirmed} marked', c.alert, Icons.flag_outlined),
+      Comparison.notAligned => (
+        'Did not match the baseline',
+        c.attention,
+        Icons.crop_free,
+      ),
+      Comparison.failed => ('Not compared', c.attention, Icons.error_outline),
+      Comparison.none => ('No baseline', c.muted, Icons.remove_circle_outline),
+    };
+    return Tile(
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ReviewPhotoPage(
+            inspectionId: i.id,
+            photoId: p.id,
+            readOnly: true,
+            previewPath: p.path,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          PhotoThumb(
+            path: p.path,
+            size: 64,
+            mark: color,
+            heroTag: 'photo-${p.id}',
+          ),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.viewpointName, style: context.type.titleMedium),
+                const SizedBox(height: Gap.xs),
+                Status(text, color: color, icon: icon),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: c.muted),
+        ],
+      ),
+    );
   }
 
   Widget _evidence(Verification? v) {
-    final (String title, String body, Color color) = v == null
-        ? ('Checking the evidence...', '', Palette.muted)
+    final c = context.colors;
+    final (String title, String? body, Color color, IconData icon) = v == null
+        ? ('Checking the evidence...', null, c.muted, Icons.hourglass_empty)
         : v.ok
         ? (
             'Evidence intact',
             'The signature is valid and every photo matches the hash recorded '
                 'when this was signed.',
-            Palette.good,
+            c.good,
+            Icons.verified_outlined,
           )
         : (
             'Evidence does not check out',
@@ -260,49 +292,57 @@ class _InspectionDetailPageState extends State<InspectionDetailPage> {
               if (v.missingFiles.isNotEmpty)
                 '${v.missingFiles.length} photo(s) are missing.',
             ].join(' '),
-            Palette.alert,
+            c.alert,
+            Icons.gpp_bad_outlined,
           );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Palette.panel,
-        border: Border(left: BorderSide(color: color, width: 4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: TextStyle(color: color, fontSize: 15)),
-          if (body.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(body, style: const TextStyle(fontSize: 13)),
-          ],
-        ],
-      ),
+    return Notice(
+      color: color,
+      icon: icon,
+      title: title,
+      body: body,
+      action: v == null
+          ? null
+          : TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerLeft,
+              ),
+              onPressed: () {
+                Haptics.select();
+                setState(() => _verification = null);
+                _load();
+              },
+              child: const Text('Check the evidence again'),
+            ),
     );
   }
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value, {this.color = Palette.paper});
+  const _Stat(this.label, this.value, {this.color});
 
-  final String label, value;
-  final Color color;
+  final String label;
+  final int value;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: labelStyle),
-      Text(
-        value,
-        style: TextStyle(
-          fontSize: 36,
-          fontWeight: FontWeight.w300,
-          fontFeatures: digits,
-          color: color,
-        ),
+  Widget build(BuildContext context) => Tile(
+    padding: const EdgeInsets.all(Gap.l),
+    child: SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$value',
+            style: context.type.displaySmall?.copyWith(
+              color: color,
+              fontFeatures: digits,
+            ),
+          ),
+          Text(label, style: context.type.bodySmall),
+        ],
       ),
-    ],
+    ),
   );
 }

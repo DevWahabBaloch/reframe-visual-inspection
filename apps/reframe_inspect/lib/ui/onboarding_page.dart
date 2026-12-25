@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key, required this.onDone});
@@ -45,13 +47,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   ];
 
   void _next() {
+    Haptics.select();
     if (_page == _steps.length - 1) {
       widget.onDone();
+    } else if (reduceMotion(context)) {
+      _controller.jumpToPage(_page + 1);
     } else {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+      _controller.nextPage(duration: Motion.enter, curve: Motion.ease);
     }
   }
 
@@ -64,15 +66,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final last = _page == _steps.length - 1;
+    final c = context.colors;
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: widget.onDone,
-                child: Text(last ? '' : 'Skip'),
+              child: Visibility.maintain(
+                visible: !last,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: Gap.s),
+                  child: TextButton(
+                    onPressed: widget.onDone,
+                    child: const Text('Skip'),
+                  ),
+                ),
               ),
             ),
             Expanded(
@@ -81,61 +90,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 onPageChanged: (i) => setState(() => _page = i),
                 children: [
                   for (final (icon, title, body) in _steps)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(icon, size: 56, color: Palette.signal),
-                          const SizedBox(height: 28),
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w300,
+                    Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Gap.xxl,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(child: Framed(icon, size: 176)),
+                            const SizedBox(height: Gap.xxxl),
+                            Text(title, style: context.type.displaySmall),
+                            const SizedBox(height: Gap.m),
+                            Text(
+                              body,
+                              style: context.type.bodyLarge?.copyWith(
+                                color: c.muted,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            body,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              height: 1.45,
-                              color: Palette.muted,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _steps.length; i++)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i == _page ? Palette.signal : Palette.line,
+            Semantics(
+              label: 'Step ${_page + 1} of ${_steps.length}',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _steps.length; i++)
+                    AnimatedContainer(
+                      duration: Motion.state,
+                      curve: Motion.ease,
+                      width: i == _page ? 24 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        color: i == _page ? c.attentionFill : c.line,
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: _next,
-                  child: Text(last ? 'Get started' : 'Next'),
-                ),
+                ],
               ),
+            ),
+            BottomActions(
+              children: [
+                const SizedBox(height: Gap.s),
+                PressScale(
+                  child: FilledButton(
+                    onPressed: _next,
+                    child: Text(last ? 'Get started' : 'Next'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

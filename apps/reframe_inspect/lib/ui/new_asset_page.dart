@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/services.dart';
 import '../data/store.dart';
+import 'motion.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// Names an asset and picks its standard views. Pops with the new id.
 class NewAssetPage extends StatefulWidget {
@@ -62,85 +64,106 @@ class _NewAssetPageState extends State<NewAssetPage> {
   Widget build(BuildContext context) {
     final ready = _name.text.trim().isNotEmpty && _views.isNotEmpty && !_saving;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Palette.ink,
-        title: const Text('New asset'),
-      ),
+      appBar: AppBar(),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.screen,
+                  Gap.xs,
+                  Gap.screen,
+                  Gap.screen,
+                ),
                 children: [
-                  const Text('NAME', style: labelStyle),
+                  const PageTitle('New asset'),
+                  const SizedBox(height: Gap.xl),
+                  Text('Name', style: context.type.labelMedium),
+                  const SizedBox(height: Gap.s),
                   TextField(
                     controller: _name,
                     textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.next,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      hintText: 'Van 12, AB12 CDE',
+                      hintText: 'e.g. Van 12, AB12 CDE',
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text('TYPE (OPTIONAL)', style: labelStyle),
+                  const SizedBox(height: Gap.l),
+                  Text('Type (optional)', style: context.type.labelMedium),
+                  const SizedBox(height: Gap.s),
                   TextField(
                     controller: _kind,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      hintText: 'Van, car, trailer',
+                      hintText: 'e.g. Van, car, trailer',
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  const Text('VIEWS TO PHOTOGRAPH', style: labelStyle),
-                  const SizedBox(height: 4),
-                  const Text(
+                  const SectionTitle('Views to photograph'),
+                  Text(
                     'Each view gets one baseline photo. Remove the ones you do not need.',
-                    style: TextStyle(color: Palette.muted, fontSize: 13),
+                    style: context.type.bodySmall,
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final v in _views)
-                        InputChip(
-                          label: Text(v),
-                          onDeleted: () => setState(() => _views.remove(v)),
-                        ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _custom,
-                          onSubmitted: (_) => _addCustom(),
-                          decoration: const InputDecoration(
-                            hintText: 'Add a view, such as Roof or Dashboard',
+                  const SizedBox(height: Gap.m),
+                  AnimatedSize(
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : Motion.state,
+                    curve: Motion.ease,
+                    alignment: Alignment.topLeft,
+                    child: Wrap(
+                      spacing: Gap.s,
+                      runSpacing: Gap.xs,
+                      children: [
+                        for (final v in _views)
+                          InputChip(
+                            key: ValueKey(v),
+                            label: Text(v),
+                            labelStyle: context.type.labelMedium,
+                            backgroundColor: context.colors.surface,
+                            side: BorderSide(color: context.colors.line),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                Corners.thumb,
+                              ),
+                            ),
+                            deleteIcon: const Icon(Icons.close, size: 16),
+                            onDeleted: () {
+                              Haptics.select();
+                              setState(() => _views.remove(v));
+                            },
                           ),
-                        ),
-                      ),
-                      IconButton(
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Gap.m),
+                  TextField(
+                    controller: _custom,
+                    textCapitalization: TextCapitalization.sentences,
+                    onSubmitted: (_) => _addCustom(),
+                    decoration: InputDecoration(
+                      hintText: 'Add a view, e.g. Roof',
+                      suffixIcon: IconButton(
                         tooltip: 'Add view',
                         icon: const Icon(Icons.add),
                         onPressed: _addCustom,
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: ready ? _save : null,
-                  child: Text(_saving ? 'Saving...' : 'Save asset'),
+            BottomActions(
+              children: [
+                PressScale(
+                  enabled: ready,
+                  child: FilledButton(
+                    onPressed: ready ? _save : null,
+                    child: Text(_saving ? 'Saving...' : 'Save asset'),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
